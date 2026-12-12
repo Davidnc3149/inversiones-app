@@ -399,7 +399,7 @@ function ficha(id){ var c = credDe(id); if (!c) return;
   if (c.pagos.length) h += '<h2 class="sec">Últimos pagos</h2>' + c.pagos.map(function(p){ return '<div class="dato"><span>' + esc(p.fecha.slice(0, 10)) + (p.cuota ? ' · cuota ' + p.cuota : '') + (p.cuenta ? ' · ' + esc(p.cuenta) : '') + '</span><span>' + m(p.monto) + '</span></div>'; }).join('');
   h += '<h2 class="sec">Datos</h2><div class="dato"><span>Monto</span><span>' + m(c.monto) + '</span></div><div class="dato"><span>Frecuencia</span><span>' + esc(tit(c.frecuencia)) + ' · ' + c.plazo + ' pagos</span></div>' +
     (c.modalidad !== 'GRUPAL' ? '<div class="dato"><span>Tasa del sistema</span><span>' + c.tasa + '%</span></div>' : '') + '<div class="dato"><span>Firma</span><span>' + esc(c.firma) + '</span></div>' + (adm() || sup() ? '<div class="dato"><span>Promotor</span><span>' + esc(c.promotor || '—') + '</span></div>' : '') +
-    '<div class="dato" style="cursor:pointer;" onclick="dispVerApp(\'' + esc(c.id) + '\')"><span>💸 Cómo se dispersó</span><span style="color:var(--ac);font-weight:700;">ver ›</span></div><div id="dispApp" class="msg" style="display:none;margin-top:6px;"></div>';   // 21/11/2026
+    (sup() ? '' : '<div class="dato" style="cursor:pointer;" onclick="dispVerApp(\'' + esc(c.id) + '\')"><span>💸 Cómo se dispersó</span><span style="color:var(--ac);font-weight:700;">ver ›</span></div><div id="dispApp" class="msg" style="display:none;margin-top:6px;"></div>');   // 12/12/2026: el supervisor no ve la dispersión   // 21/11/2026
   abrirPanel(h + '</div>'); }
 
 /* === COMO SE DISPERSO (21/11/2026) === */
