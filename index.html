@@ -107,6 +107,19 @@
   .op{display:flex;gap:9px;align-items:flex-start;padding:9px 10px;border:1px solid var(--ln);border-radius:12px;background:var(--sf);margin-bottom:6px;font-size:13.5px;} .op input{margin-top:3px;accent-color:var(--ac);width:18px;height:18px;flex:none;} .op small{display:block;color:var(--mu);font-size:12px;}
   .btn:disabled{opacity:.5;}
   ul.res{margin:6px 0 0;padding-left:18px;font-size:13px;}
+
+/* 13/12/2026: Tablero de cobranza (se ve en columnas en la computadora) */
+.tbg4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:10px;}
+.tbg2{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:10px;margin-bottom:10px;}
+@media(max-width:760px){.tbg4{grid-template-columns:1fr 1fr;}.tbg2{grid-template-columns:1fr;}}
+.tbk{background:var(--card,#fff);border:1px solid var(--ln);border-radius:14px;padding:12px 14px;}
+.tbk .t{font-size:11.5px;color:var(--mu);font-weight:700;text-transform:uppercase;letter-spacing:.03em;}
+.tbk .v{font-size:24px;font-weight:800;margin:4px 0 2px;}.tbk .s{font-size:12px;color:var(--mu);}
+.tbp{background:var(--card,#fff);border:1px solid var(--ln);border-radius:14px;padding:12px 14px;margin-bottom:10px;}
+.tbp h3{margin:0 0 8px;font-size:14px;}
+.tbr{display:grid;grid-template-columns:78px 1fr 28px 90px;gap:8px;align-items:center;font-size:12.5px;margin:6px 0;}
+.tbr div{background:#f1f1ee;border-radius:5px;height:12px;overflow:hidden;}.tbr i{display:block;height:100%;border-radius:5px;}
+.tbr b{text-align:right;}.tbr em{font-style:normal;text-align:right;color:var(--mu);}
 </style></head><body>
 <div id="app"></div>
 <nav id="nav" style="display:none;"></nav>
@@ -196,14 +209,14 @@ function cargarResumen(forzar){
 
 // ---------- navegación: abajo los 5 de diario, arriba ☰ todos los módulos ----------
 var GRUPO_TAB = { revisar: 'creditos', nuevo: 'creditos', modificar: 'creditos', dispersar: 'creditos', reportes: 'creditos', movs: 'caja', proy: 'caja', prom: 'cobrar' };
-function tabs(){ return adm() ? [['hoy','☀️','Hoy'],['cobrar','💬','Cobrar'],['pagos','💵','Pagos'],['creditos','👥','Créditos'],['caja','📊','Caja']] : [['hoy','☀️','Hoy'],['cobrar','💬','Cobrar'],['creditos','👥','Créditos'],['reportes','📄','Reporte']]; }
+function tabs(){ return adm() ? [['hoy','☀️','Hoy'],['cobrar','💬','Cobrar'],['pagos','💵','Pagos'],['creditos','👥','Créditos'],['caja','📊','Caja']] : [['hoy','☀️','Hoy'],['cobrar','💬','Cobrar'],['creditos','👥','Créditos'],['reportes','📄','Reporte']].concat(sup() ? [['tablero','📊','Tablero']] : []); }
 function pintarNav(){ var n = $('nav'), on = GRUPO_TAB[TAB] || TAB; if (!adm() && TAB === 'reportes') on = 'reportes'; n.style.display = 'grid'; n.innerHTML = tabs().map(function(t){ return '<button class="' + (on === t[0] ? 'on' : '') + '" onclick="ir(\'' + t[0] + '\')"><b>' + t[1] + '</b>' + t[2] + '</button>'; }).join(''); }
 function ir(t, sub){ TAB = t; if (sub) { if (t === 'pagos') SEGP = sub; } menu(false); cerrarPanel(); pintarNav(); pintar(); window.scrollTo(0, 0); }
 function menuItems(){
   var nD = D ? D.creditos.filter(function(c){ return c.porDispersar; }).length : 0, nA = D && D.mensajes ? (D.mensajes.atrasos || []).length : 0;
   var it = function(t, ic, txt, sub, b){ var on = TAB === t && (!sub || (t === 'pagos' && SEGP === sub)); return '<button class="di' + (on ? ' on' : '') + '" onclick="ir(\'' + t + '\'' + (sub ? ',\'' + sub + '\'' : '') + ')">' + ic + ' ' + txt + (b ? '<small>' + b + '</small>' : '') + '</button>'; };
-  if (!adm()) return '<div class="dg">Inicio</div>' + it('hoy', '☀️', 'Mi día') + '<div class="dg">Créditos</div>' + it('creditos', '👥', sup() ? 'Cartera' : 'Mis créditos') + '<div class="dg">Cobranza</div>' + it('cobrar', '💬', 'Mensajes del día', '', nA) + it('prom', '📋', sup() ? 'Cobranza por promotor' : 'Mi cobranza') + '<div class="dg">Reportes</div>' + it('reportes', '📄', 'Reporte de un crédito');
-  return '<div class="dg">Inicio</div>' + it('hoy', '☀️', 'Resumen del día') +
+  if (!adm()) return '<div class="dg">Inicio</div>' + it('hoy', '☀️', 'Mi día') + '<div class="dg">Créditos</div>' + it('creditos', '👥', sup() ? 'Cartera' : 'Mis créditos') + '<div class="dg">Cobranza</div>' + it('cobrar', '💬', 'Mensajes del día', '', nA) + it('prom', '📋', sup() ? 'Cobranza por promotor' : 'Mi cobranza') + (sup() ? it('tablero', '📊', 'Tablero de cobranza') : '') + '<div class="dg">Reportes</div>' + it('reportes', '📄', 'Reporte de un crédito');
+  return '<div class="dg">Inicio</div>' + it('hoy', '☀️', 'Resumen del día') + it('tablero', '📊', 'Tablero de cobranza') +
     '<div class="dg">Créditos</div>' + it('creditos', '👥', 'Cartera') + it('revisar', '🔎', 'Revisar personas') + it('nuevo', '➕', 'Nuevo crédito') + it('modificar', '✏️', 'Modificar crédito') + it('dispersar', '💸', 'Dispersar', '', nD) +
     '<div class="dg">Pagos</div>' + it('pagos', '💵', 'Registrar pago', 'reg') + it('pagos', '↩️', 'Modificar / anular pago', 'corr') +
     '<div class="dg">Cobranza</div>' + it('cobrar', '💬', 'Mensajes del día', '', nA) + it('prom', '📋', 'Cobranza por promotor') +
@@ -219,8 +232,8 @@ function cabeza(sub){ var f = new Date(D.hoy + 'T12:00:00');
     '<button class="yo" onclick="cargar()" title="Actualizar">↻</button><button class="yo" onclick="menu(true)">' + esc(primer(D.yo.nombre)) + '</button></div>' +
     (D._cargando ? '<div class="aviso ok" style="display:flex;gap:8px;align-items:center;"><span class="spin" style="width:14px;height:14px;border-width:2px;"></span>Actualizando… (estos datos son de las ' + esc(D._hora || '') + ')</div>' : '') +
     (!D._cargando && D._viejo ? '<div class="aviso a">Sin conexión: estos datos son de las ' + esc(D._hora || '') + '. Toca ↻ cuando tengas señal.</div>' : ''); }
-function pintar(){ if (!D) return; var V = { hoy: vHoy, creditos: vCreditos, cobrar: vCobrar, pagos: vPagos, caja: vCaja, movs: vMovs, proy: vProy, prom: vProm, dispersar: vDispersar, revisar: vRevisar, nuevo: vNuevo, modificar: vModificar, reportes: vReportes };
-  if (!adm() && ['hoy', 'creditos', 'cobrar', 'reportes', 'prom'].indexOf(TAB) < 0) TAB = 'hoy';
+function pintar(){ if (!D) return; var V = { tablero: function(){ vTablero(); }, hoy: vHoy, creditos: vCreditos, cobrar: vCobrar, pagos: vPagos, caja: vCaja, movs: vMovs, proy: vProy, prom: vProm, dispersar: vDispersar, revisar: vRevisar, nuevo: vNuevo, modificar: vModificar, reportes: vReportes };
+  if (!adm() && ['hoy', 'creditos', 'cobrar', 'reportes', 'prom'].concat(sup() ? ['tablero'] : []).indexOf(TAB) < 0) TAB = 'hoy';
   // 15/11/2026: si estabas escribiendo (buscador, bloque de nuevo crédito) y llegan datos nuevos, no se cierra el teclado
   var ae = document.activeElement, fx = null; if (ae && $('app').contains(ae) && /^(INPUT|TEXTAREA)$/.test(ae.tagName)) { var all = $('app').querySelectorAll('input,textarea'); fx = { i: Array.prototype.indexOf.call(all, ae), id: ae.id, v: ae.value, a: ae.selectionStart, b: ae.selectionEnd }; }
   (V[TAB] || vHoy)();
@@ -482,10 +495,75 @@ function vCobrar(){ var M = D.mensajes || {}, todos = SEGM === 'rec' ? (M.record
       '<button class="cbv" onclick="cbVer(\'' + ky + '\')">' + (ab ? 'Ocultar mensaje ▴' : 'Ver mensaje ▾') + '</button>' + (ab ? '<div class="bur" style="margin:4px 0 8px;max-height:none;overflow:visible;white-space:pre-wrap;">' + esc(tx) + '</div>' : '') +
       '<div class="cbb">' + (!moListo(x) ? '<span class="w0">calculando…</span>' : (l ? '<a class="w1" target="_blank" href="' + l + '" onclick="marcarEnviado(' + k + ')">💬 WhatsApp</a>' : '<span class="w0">sin teléfono</span>')) +
         '<button onclick="cbCopiar(' + k + ')">📋 Copiar</button>' +
-        (adm() && c && !c.porDispersar ? '<button onclick="pagoAbrir(\'' + x.idCred + '\')">💵 Ya pagó</button>' : '<button onclick="ficha(\'' + x.idCred + '\')">👁 Ver</button>') + '</div></div>'; }).join('')
+        (adm() && c && !c.porDispersar ? '<button onclick="pagoAbrir(\'' + x.idCred + '\')">💵 Ya pagó</button>' : '<button onclick="ficha(\'' + x.idCred + '\')">👁 Ver</button>') + '</div>' + promHtml(x, ky) + '</div>'; }).join('')
     : '<div class="vacio">' + (SEGM === 'rec' ? 'No hay pagos de este tipo que venzan hoy o mañana.' : 'No hay atrasos de este tipo. 🎉') + '</div>';
   $('app').innerHTML = h + '<p class="mini">Son los mismos mensajes de "Mensajes del día". WhatsApp abre el chat con el texto listo y lo marca como enviado; Copiar es para mandarlo por otro lado.</p></div>'; }
 var CB_AB = {};
+// 13/12/2026: 🤝 promesa de pago (supervisor y administradores) — se ve en la tarjeta y cuenta en el 📊 Tablero
+var PROM_AB = {};
+function promHtml(x, ky){
+  if (SEGM !== 'atr' || !(sup() || adm())) return '';
+  var pr = (D.promesas || {})[String(x.idCred).toUpperCase()], h = '';
+  if (pr) h += '<div class="mini" style="margin:8px 0 0;color:var(--ac);font-weight:700;">🤝 Prometió pagar ' + m(pr.monto) + ' el ' + esc(pr.fecha.slice(0, 5)) + (pr.quien ? ' <span style="color:var(--mu);font-weight:600;">· ' + esc(String(pr.quien).replace(' (app)', '')) + '</span>' : '') + '</div>';
+  if (!PROM_AB[ky]) return h + '<button class="cbv" style="margin-top:6px;" onclick="PROM_AB[\'' + ky + '\']=1;var y=scrollY;vCobrar();scrollTo(0,y)">🤝 ' + (pr ? 'Cambiar promesa de pago' : 'Registrar promesa de pago') + '</button>';
+  var id = 'pm' + String(ky).replace(/[^A-Za-z0-9]/g, '');
+  return h + '<div style="display:grid;grid-template-columns:1fr 1fr auto;gap:6px;margin-top:8px;align-items:end;">' +
+    '<label class="mini" style="margin:0;">Pagará el<input type="date" id="' + id + 'f" min="' + hoyIso() + '" style="width:100%;"></label>' +
+    '<label class="mini" style="margin:0;">Monto<input type="number" id="' + id + 'm" value="' + Math.round(x.falta) + '" min="1" style="width:100%;"></label>' +
+    '<button class="btn bp" style="margin:0;padding:9px 12px;" onclick="promGuardar(\'' + x.idCred + '\',\'' + esc(x.idVenc) + '\',\'' + id + '\',\'' + ky + '\')">Guardar</button></div>' +
+    '<button class="cbv" onclick="PROM_AB[\'' + ky + '\']=0;var y=scrollY;vCobrar();scrollTo(0,y)">Cancelar</button>';
+}
+function promGuardar(idCred, idVenc, id, ky){
+  var f = ($(id + 'f') || {}).value, mo = num(($(id + 'm') || {}).value), x = credDe(idCred);
+  if (!f) { alert('Pon la fecha en que prometió pagar.'); return; } if (!(mo > 0)) { alert('Pon el monto.'); return; }
+  escribir('appPromesa', [{ idCred: idCred, idVenc: idVenc, fecha: f, monto: mo, nombre: x ? x.nombre : '' }], function(r){
+    D.promesas = D.promesas || {}; D.promesas[String(idCred).toUpperCase()] = { fecha: r.fecha, monto: r.monto, quien: D.yo.nombre };
+    PROM_AB[ky] = 0; TB = null; var y = scrollY; vCobrar(); scrollTo(0, y); });
+}
+
+// ---------- 📊 TABLERO DE COBRANZA (13/12/2026; supervisor y administradores; pensado para la computadora) ----------
+var TB = null, TB_MODO = 'mes';
+function vTablero(fresco){
+  if (!(sup() || adm())) { ir('hoy'); return; }
+  var h = '<div class="w" style="max-width:1100px;">' + cabeza('Tablero de cobranza');
+  if (!TB || fresco) { $('app').innerHTML = h + '<div class="vacio">Armando el tablero…</div></div>';
+    leer('appTablero', [!!fresco], function(r){ TB = r; if (TAB === 'tablero') vTablero(); }, function(e){ if (TAB === 'tablero') $('app').innerHTML = h + '<div class="vacio">' + esc(e.message) + '</div></div>'; });
+    return; }
+  var t = TB, P = t[TB_MODO], pct = P.exigible > 0.5 ? Math.round(P.cobrado / P.exigible * 1000) / 10 : null;
+  var im = t.imor.length ? t.imor[t.imor.length - 1] : null, im0 = t.imor.length > 1 ? t.imor[t.imor.length - 2] : null;
+  var seg = function(k, tx){ return '<button class="' + (TB_MODO === k ? 'on' : '') + '" onclick="TB_MODO=\'' + k + '\';vTablero()">' + tx + '</button>'; };
+  var card = function(tit, v, sub, col){ return '<div class="tbk"><div class="t">' + tit + '</div><div class="v"' + (col ? ' style="color:' + col + '"' : '') + '>' + v + '</div><div class="s">' + sub + '</div></div>'; };
+  h += '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0 10px;"><span class="mini" style="margin:0;">' + (TB_MODO === 'semana' ? 'Semana desde el lunes ' + esc(t.desdeLunes) : 'Mes ' + esc(t.mesLabel)) + ' · al ' + esc(t.hecho) + '</span>' +
+    '<div class="seg" style="margin:0;min-width:200px;">' + seg('semana', 'Semana') + seg('mes', 'Mes') + '</div></div>';
+  h += '<div class="tbg4">' +
+    card('Cobrado ' + (TB_MODO === 'semana' ? 'de la semana' : 'del mes'), pct === null ? '—' : pct + '%', m(P.cobrado) + ' de ' + m(P.exigible), pct === null ? '' : (pct >= 90 ? 'var(--ac)' : (pct >= 80 ? '#b7791f' : 'var(--bad)'))) +
+    card('Vencido hoy', m(t.vencido), t.creditosAtraso + ' crédito' + (t.creditosAtraso === 1 ? '' : 's') + ' con atraso', 'var(--bad)') +
+    card('Morosidad (IMOR)', im ? im.imor + '%' : '—', im0 && im ? (im.imor <= im0.imor ? '▼ ' : '▲ ') + Math.abs(Math.round((im.imor - im0.imor) * 10) / 10) + ' pts vs ' + esc(im0.mes) : '', im && im0 ? (im.imor <= im0.imor ? 'var(--ac)' : 'var(--bad)') : '') +
+    card('Recuperado de atrasos', m(P.recuperado), TB_MODO === 'semana' ? 'esta semana' : 'este mes') + '</div>';
+  // morosidad por mes (línea) y atrasos por días (barras)
+  var W = 520, HH = 150, n = t.imor.length, mx = Math.max.apply(null, t.imor.map(function(x){ return x.imor; }).concat([5])), ptx = function(i){ return 30 + (n > 1 ? i * (W - 50) / (n - 1) : (W - 50) / 2); }, pty = function(v){ return 15 + (HH - 45) * (1 - v / mx); };
+  var lin = '<svg viewBox="0 0 ' + W + ' ' + HH + '" width="100%" role="img"><title>Morosidad por mes</title>' +
+    '<line x1="30" y1="' + pty(0) + '" x2="' + (W - 20) + '" y2="' + pty(0) + '" stroke="#ddd"/>' +
+    '<polyline fill="none" stroke="#c0392b" stroke-width="2.5" points="' + t.imor.map(function(x, i){ return ptx(i) + ',' + pty(x.imor); }).join(' ') + '"/>' +
+    t.imor.map(function(x, i){ return '<circle cx="' + ptx(i) + '" cy="' + pty(x.imor) + '" r="3.5" fill="#c0392b"/><text x="' + ptx(i) + '" y="' + (pty(x.imor) - 8) + '" font-size="11" text-anchor="middle" fill="#333">' + x.imor + '%</text><text x="' + ptx(i) + '" y="' + (HH - 8) + '" font-size="11" text-anchor="middle" fill="#777">' + esc(x.mes) + (x.actual ? '*' : '') + '</text>'; }).join('') + '</svg>';
+  var mxr = Math.max.apply(null, t.rangos.map(function(r){ return r.vencido; }).concat([1])), col = ['#f2c14e', '#e8913a', '#d35400', '#8e2d14'];
+  var bar = t.rangos.map(function(r, i){ return '<div class="tbr"><span>' + esc(r.rango) + ' días</span><div><i style="width:' + Math.max(2, Math.round(r.vencido / mxr * 100)) + '%;background:' + col[i] + '"></i></div><b>' + r.creditos + '</b><em>' + m(r.vencido) + '</em></div>'; }).join('');
+  h += '<div class="tbg2"><div class="tbp"><h3>Morosidad por mes</h3>' + lin + '<p class="mini" style="margin:2px 0 0;">Vencido ÷ lo que ya debía estar pagado al corte de cada mes. *Mes en curso, al día de hoy.</p></div>' +
+    '<div class="tbp"><h3>Atrasos por días</h3>' + bar + '<p class="mini" style="margin:6px 0 0;">Créditos con atraso y su monto vencido (sin los que están en demanda).</p></div></div>';
+  // ranking + gestión
+  var rk = t.ranking.map(function(r){ var c0 = r.pct === null ? '' : (r.pct >= 90 ? 'var(--ac)' : (r.pct >= 80 ? '#b7791f' : 'var(--bad)'));
+    return '<tr><td>' + esc(tit(r.nombre)) + '</td><td class="r" style="color:' + c0 + ';font-weight:700;">' + (r.pct === null ? '—' : r.pct + '%') + '</td><td class="r">' + m(r.cobrado) + '</td><td class="r"' + (r.vencido > 0 ? ' style="color:var(--bad)"' : '') + '>' + m(r.vencido) + '</td><td class="r">' + r.atrasos + '</td></tr>'; }).join('');
+  var G = t.gestion[TB_MODO], PR = t.promesas[TB_MODO], cumpl = PR.cumplidas + PR.incumplidas ? Math.round(PR.cumplidas / (PR.cumplidas + PR.incumplidas) * 100) + '%' : '—';
+  var fila = function(a, b){ return '<div class="dato"><span>' + a + '</span><span><b>' + b + '</b></span></div>'; };
+  h += '<div class="tbg2"><div class="tbp"><h3>Promotores · cobranza del mes</h3><table class="cu"><tr><th>Promotor</th><th class="r">% cobrado</th><th class="r">Cobrado</th><th class="r">Vencido hoy</th><th class="r">Con atraso</th></tr>' + rk + '</table></div>' +
+    '<div class="tbp"><h3>Gestión del supervisor · ' + (TB_MODO === 'semana' ? 'semana' : 'mes') + '</h3>' + fila('Recordatorios enviados', G.recordatorios) + fila('Mensajes de atraso enviados', G.atrasos) +
+      fila('Promesas registradas', PR.registradas) + fila('Promesas cumplidas', PR.cumplidas + ' de ' + (PR.cumplidas + PR.incumplidas) + ' vencidas (' + cumpl + ')') + fila('Promesas por cumplirse', PR.pendientes) + '</div></div>';
+  if (t.listaPromesas.length) h += '<div class="tbp"><h3>Promesas de pago</h3><table class="cu"><tr><th>Crédito</th><th>Nombre</th><th class="r">Prometido</th><th>Fecha</th><th class="r">Pagado</th><th>Estado</th></tr>' +
+    t.listaPromesas.map(function(x){ var c1 = x.estado === 'cumplida' ? 'var(--ac)' : (x.estado === 'incumplida' ? 'var(--bad)' : 'var(--mu)');
+      return '<tr><td>' + esc(x.idCred) + '</td><td>' + esc(corto(tit(x.nombre))) + '</td><td class="r">' + m(x.monto) + '</td><td>' + esc(x.fecha.slice(0, 5)) + '</td><td class="r">' + m(x.pagado) + '</td><td style="color:' + c1 + ';font-weight:700;">' + x.estado + '</td></tr>'; }).join('') + '</table></div>';
+  h += '<button class="btn bs" onclick="vTablero(true)">↻ Actualizar</button><p class="mini">Se actualiza cada 5 minutos. Cobrado = lo pagado de las cuotas que vencían en el periodo hasta hoy (sin los créditos en demanda).</p></div>';
+  $('app').innerHTML = h;
+}
 function cbVer(ky){ CB_AB[ky] = !CB_AB[ky]; var y = scrollY; vCobrar(); scrollTo(0, y); }
 function cbCopiar(k){ var L = SEGM === 'rec' ? D.mensajes.recordatorio : D.mensajes.atrasos, x = L[k]; if (!x) return;
   var ok = function(){ var t = $('toast'); if (t) { t.textContent = 'Mensaje copiado'; t.classList.add('on'); setTimeout(function(){ t.classList.remove('on'); }, 1600); } else alert('Mensaje copiado.'); };
