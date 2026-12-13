@@ -108,18 +108,39 @@
   .btn:disabled{opacity:.5;}
   ul.res{margin:6px 0 0;padding-left:18px;font-size:13px;}
 
-/* 13/12/2026: Tablero de cobranza (se ve en columnas en la computadora) */
-.tbg4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:10px;}
-.tbg2{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:10px;margin-bottom:10px;}
-@media(max-width:760px){.tbg4{grid-template-columns:1fr 1fr;}.tbg2{grid-template-columns:1fr;}}
-.tbk{background:var(--card,#fff);border:1px solid var(--ln);border-radius:14px;padding:12px 14px;}
-.tbk .t{font-size:11.5px;color:var(--mu);font-weight:700;text-transform:uppercase;letter-spacing:.03em;}
-.tbk .v{font-size:24px;font-weight:800;margin:4px 0 2px;}.tbk .s{font-size:12px;color:var(--mu);}
-.tbp{background:var(--card,#fff);border:1px solid var(--ln);border-radius:14px;padding:12px 14px;margin-bottom:10px;}
-.tbp h3{margin:0 0 8px;font-size:14px;}
-.tbr{display:grid;grid-template-columns:78px 1fr 28px 90px;gap:8px;align-items:center;font-size:12.5px;margin:6px 0;}
-.tbr div{background:#f1f1ee;border-radius:5px;height:12px;overflow:hidden;}.tbr i{display:block;height:100%;border-radius:5px;}
-.tbr b{text-align:right;}.tbr em{font-style:normal;text-align:right;color:var(--mu);}
+/* 13/12/2026: Tablero de cobranza v2 (sobrio; en columnas en la computadora) */
+.tbw{max-width:1180px;}
+.tbh{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap;border-bottom:1px solid var(--ln);padding:6px 0 12px;margin-bottom:14px;}
+.tbti{font-size:20px;font-weight:700;color:var(--ink);}
+.tbc{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+.tbc select{font-size:13px;padding:7px 8px;border:1px solid var(--ln);border-radius:8px;background:var(--sf);}
+.tbs{display:flex;border:1px solid var(--ln);border-radius:8px;overflow:hidden;}
+.tbs button{border:0;background:var(--sf);padding:7px 14px;font-size:13px;cursor:pointer;color:var(--mu);}
+.tbs button.on{background:var(--ink);color:var(--sf);}
+.tbr0{border:1px solid var(--ln);background:var(--sf);border-radius:8px;padding:7px 12px;font-size:13px;cursor:pointer;}
+.tbg4{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:12px;}
+.tbg2{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px;}
+.tbg3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;}
+@media(max-width:760px){.tbg2,.tbg3{grid-template-columns:1fr;}}
+.tbk{background:var(--sf);border:1px solid var(--ln);border-radius:10px;padding:12px 14px;}
+.tbk .t{font-size:11.5px;color:var(--mu);font-weight:600;}
+.tbk .v{font-size:22px;font-weight:700;margin:4px 0 2px;font-variant-numeric:tabular-nums;}
+.tbk .s{font-size:12px;color:var(--mu);}
+.tbp{background:var(--sf);border:1px solid var(--ln);border-radius:10px;padding:12px 14px;margin-bottom:12px;}
+.tbp h3{margin:0 0 10px;font-size:14px;font-weight:700;display:flex;justify-content:space-between;gap:8px;align-items:center;}
+.tbx{border-color:#9fb8d6;background:#f6f9fd;}
+.tbad{font-size:10.5px;font-weight:600;color:#3b5b85;background:#e4edf8;border-radius:10px;padding:2px 8px;white-space:nowrap;}
+.tbsc{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+.tbt{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums;}
+.tbt th{text-align:left;font-weight:600;color:var(--mu);font-size:11.5px;border-bottom:1px solid var(--ln);padding:6px 6px;}
+.tbt td{border-bottom:1px solid #efede8;padding:7px 6px;}
+@media(max-width:760px){.tbt td,.tbt th{white-space:nowrap;}}
+.tbt .r{text-align:right;}
+.tbe{display:inline-block;font-size:11px;font-weight:600;border-radius:10px;padding:2px 9px;background:#efede8;color:#55544f;}
+.tbe.ok{background:#e3f2ea;color:#1d6b45;}.tbe.mal{background:#fbe7e5;color:#9b2c2c;}
+.tbm div{display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:5px;}
+.tbm i{display:block;height:7px;background:#ecebe6;border-radius:4px;overflow:hidden;}.tbm u{display:block;height:100%;border-radius:4px;}
+.tbn{font-size:11.5px;color:var(--mu);margin:8px 0 0;}
 </style></head><body>
 <div id="app"></div>
 <nav id="nav" style="display:none;"></nav>
@@ -128,7 +149,7 @@
 <div id="modal" class="modal"></div>
 <div id="modal2" class="modal" style="z-index:60;"></div>
 <script>
-var TOKEN = '', D = null, R = null, TAB = 'hoy', FILTRO = '', SEGC = 'todos', SEGM = 'rec', SEGT = 'G', SEGP = 'reg', CX = null, DL = null;
+var TOKEN = '', D = null, R = null, TAB = (location.hash === '#tablero' ? 'tablero' : 'hoy'), FILTRO = '', SEGC = 'todos', SEGM = 'rec', SEGT = 'G', SEGP = 'reg', CX = null, DL = null;
 function $(i){ return document.getElementById(i); }
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]; }); }
 function m(n){ var r = Math.round(Number(n) || 0); return (r < 0 ? '-$' : '$') + Math.abs(r).toLocaleString('es-MX'); }
@@ -187,7 +208,7 @@ function pantallaLogin(err){
 }
 function entrar(){ var c = $('cl').value.trim(); if (!c) return; var rec = $('rec').checked;
   $('app').innerHTML = cargando('Revisando…');
-  api({ accion: 'entrar', clave: c }, function(r){ TOKEN = r.token; D = null; R = null; CX = null; DL = null; TAB = 'hoy'; guardarLocal('ic_app_datos', ''); guardarLocal('ic_app_res', ''); if (rec) guardarLocal('ic_app_token', TOKEN); cargar(); }, function(e){ pantallaLogin(e.message || String(e)); }); }
+  api({ accion: 'entrar', clave: c }, function(r){ TOKEN = r.token; D = null; R = null; CX = null; DL = null; TAB = location.hash === '#tablero' ? 'tablero' : 'hoy'; guardarLocal('ic_app_datos', ''); guardarLocal('ic_app_res', ''); if (rec) guardarLocal('ic_app_token', TOKEN); cargar(); }, function(e){ pantallaLogin(e.message || String(e)); }); }
 function salir(){ if (TOKEN) api({ accion: 'salir', token: TOKEN }, function(){}, function(){}); TOKEN = ''; D = null; R = null; CX = null; DL = null; guardarLocal('ic_app_token', ''); guardarLocal('ic_app_datos', ''); guardarLocal('ic_app_res', ''); cerrarPanel(); menu(false); pantallaLogin(); }
 // v1.3: abre al instante con lo último guardado y actualiza por detrás
 function cargar(){
@@ -521,49 +542,80 @@ function promGuardar(idCred, idVenc, id, ky){
     PROM_AB[ky] = 0; TB = null; var y = scrollY; vCobrar(); scrollTo(0, y); });
 }
 
-// ---------- 📊 TABLERO DE COBRANZA (13/12/2026; supervisor y administradores; pensado para la computadora) ----------
-var TB = null, TB_MODO = 'mes';
+// ---------- TABLERO DE COBRANZA (v2, 13/12/2026; supervisor y administradores; pensado para la computadora) ----------
+// Una sola pantalla: los administradores ven además cartera vigente, metas del supervisor y la gestión de cada persona.
+var TB = null, TB_MODO = 'mes', TB_PROM = '';
+function tbPct(a, b){ return b > 0.5 ? Math.round(a / b * 1000) / 10 : null; }
+function tbFmtPct(v){ return v === null || v === undefined ? '—' : v.toFixed(1) + '%'; }
+function tbColor(v, meta, menorEsMejor){ if (v === null || v === undefined) return ''; var ok = menorEsMejor ? v <= meta : v >= meta, cerca = menorEsMejor ? v <= meta * 1.25 : v >= meta * 0.9; return ok ? 'var(--ac)' : (cerca ? '#a86a12' : 'var(--bad)'); }
+function tbKpi(t, v, s, col, extra){ return '<div class="tbk' + (extra ? ' tbx' : '') + '"><div class="t">' + t + '</div><div class="v"' + (col ? ' style="color:' + col + '"' : '') + '>' + v + '</div><div class="s">' + (s || '') + '</div></div>'; }
+function tbPanel(t, cuerpo, extra, nota){ return '<div class="tbp' + (extra ? ' tbx' : '') + '"><h3>' + t + (extra ? '<span class="tbad">Solo administradores</span>' : '') + '</h3>' + cuerpo + (nota ? '<p class="tbn">' + nota + '</p>' : '') + '</div>'; }
+function tbTabla(cab, filas){ return '<div class="tbsc"><table class="tbt"><tr>' + cab.map(function(c){ return '<th' + (c.r ? ' class="r"' : '') + '>' + c.t + '</th>'; }).join('') + '</tr>' +
+  (filas.length ? filas.map(function(f){ return '<tr>' + f.map(function(c, i){ return '<td' + (cab[i].r ? ' class="r"' : '') + (c && c.col ? ' style="color:' + c.col + '"' : '') + '>' + (c && c.v !== undefined ? c.v : c) + '</td>'; }).join('') + '</tr>'; }).join('') : '<tr><td colspan="' + cab.length + '" class="tbn">Sin datos en el periodo.</td></tr>') + '</table></div>'; }
+function tbEtq(est){ var c = { cumplida: ['Cumplida', 'ok'], incumplida: ['Incumplida', 'mal'], pendiente: ['Pendiente', ''] }[est] || [est, '']; return '<span class="tbe ' + c[1] + '">' + c[0] + '</span>'; }
+function tbBarra(t, v, meta, menorEsMejor, txt){ var pc = v === null ? 0 : Math.max(3, Math.min(100, menorEsMejor ? (v <= meta ? 100 : meta / v * 100) : v / meta * 100));
+  return '<div class="tbm"><div><span>' + t + '</span><b>' + txt + '</b></div><i><u style="width:' + pc + '%;background:' + (tbColor(v, meta, menorEsMejor) || 'var(--ln)') + '"></u></i></div>'; }
 function vTablero(fresco){
   if (!(sup() || adm())) { ir('hoy'); return; }
-  var h = '<div class="w" style="max-width:1100px;">' + cabeza('Tablero de cobranza');
-  if (!TB || fresco) { $('app').innerHTML = h + '<div class="vacio">Armando el tablero…</div></div>';
-    leer('appTablero', [!!fresco], function(r){ TB = r; if (TAB === 'tablero') vTablero(); }, function(e){ if (TAB === 'tablero') $('app').innerHTML = h + '<div class="vacio">' + esc(e.message) + '</div></div>'; });
+  var h = '<div class="w tbw">';
+  if (!TB || fresco) { $('app').innerHTML = h + cabeza('Tablero de cobranza') + '<div class="vacio">Cargando el tablero…</div></div>';
+    leer('appTablero', [!!fresco], function(r){ TB = r; if (!TB.pr[TB_PROM]) TB_PROM = ''; if (TAB === 'tablero') vTablero(); }, function(e){ if (TAB === 'tablero') $('app').innerHTML = h + cabeza('Tablero de cobranza') + '<div class="vacio">' + esc(e.message) + '</div></div>'; });
     return; }
-  var t = TB, P = t[TB_MODO], pct = P.exigible > 0.5 ? Math.round(P.cobrado / P.exigible * 1000) / 10 : null;
-  var im = t.imor.length ? t.imor[t.imor.length - 1] : null, im0 = t.imor.length > 1 ? t.imor[t.imor.length - 2] : null;
-  var seg = function(k, tx){ return '<button class="' + (TB_MODO === k ? 'on' : '') + '" onclick="TB_MODO=\'' + k + '\';vTablero()">' + tx + '</button>'; };
-  var card = function(tit, v, sub, col){ return '<div class="tbk"><div class="t">' + tit + '</div><div class="v"' + (col ? ' style="color:' + col + '"' : '') + '>' + v + '</div><div class="s">' + sub + '</div></div>'; };
-  h += '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0 10px;"><span class="mini" style="margin:0;">' + (TB_MODO === 'semana' ? 'Semana desde el lunes ' + esc(t.desdeLunes) : 'Mes ' + esc(t.mesLabel)) + ' · al ' + esc(t.hecho) + '</span>' +
-    '<div class="seg" style="margin:0;min-width:200px;">' + seg('semana', 'Semana') + seg('mes', 'Mes') + '</div></div>';
+  var t = TB, A = t.admin, X = t.pr[TB_PROM] || t.pr[''], P = X[TB_MODO], sem = TB_MODO === 'semana', per = sem ? 'sem' : 'mes';
+  var pc = tbPct(P.cobrado, P.exigible), im = X.imor[X.imor.length - 1], im0 = X.imor[X.imor.length - 2];
+  var proms = Object.keys(t.pr).filter(function(n){ return n; }).sort();
+  // encabezado y controles
+  h += '<div class="tbh"><div><div class="tbti">Tablero de cobranza</div><div class="tbn" style="margin:0;">Inversiones Conscientes · ' + (sem ? 'Semana desde el lunes ' + esc(t.desdeLunes) : 'Mes ' + esc(t.mesLabel)) + ' · Actualizado ' + esc(t.hecho) + '</div></div>' +
+    '<div class="tbc"><select onchange="TB_PROM=this.value;vTablero()"><option value="">Todos los promotores</option>' + proms.map(function(n){ return '<option value="' + esc(n) + '"' + (n === TB_PROM ? ' selected' : '') + '>' + esc(tit(n)) + '</option>'; }).join('') + '</select>' +
+    '<div class="tbs"><button class="' + (sem ? 'on' : '') + '" onclick="TB_MODO=\'semana\';vTablero()">Semana</button><button class="' + (sem ? '' : 'on') + '" onclick="TB_MODO=\'mes\';vTablero()">Mes</button></div>' +
+    '<button class="tbr0" onclick="vTablero(true)" title="Traer los datos de este momento">Actualizar</button><button class="tbr0" onclick="ir(\'hoy\')">Salir</button></div></div>';
+  // indicadores
+  var dIm = im && im0 && im.imor !== null && im0.imor !== null ? Math.round((im.imor - im0.imor) * 10) / 10 : null;
   h += '<div class="tbg4">' +
-    card('Cobrado ' + (TB_MODO === 'semana' ? 'de la semana' : 'del mes'), pct === null ? '—' : pct + '%', m(P.cobrado) + ' de ' + m(P.exigible), pct === null ? '' : (pct >= 90 ? 'var(--ac)' : (pct >= 80 ? '#b7791f' : 'var(--bad)'))) +
-    card('Vencido hoy', m(t.vencido), t.creditosAtraso + ' crédito' + (t.creditosAtraso === 1 ? '' : 's') + ' con atraso', 'var(--bad)') +
-    card('Morosidad (IMOR)', im ? im.imor + '%' : '—', im0 && im ? (im.imor <= im0.imor ? '▼ ' : '▲ ') + Math.abs(Math.round((im.imor - im0.imor) * 10) / 10) + ' pts vs ' + esc(im0.mes) : '', im && im0 ? (im.imor <= im0.imor ? 'var(--ac)' : 'var(--bad)') : '') +
-    card('Recuperado de atrasos', m(P.recuperado), TB_MODO === 'semana' ? 'esta semana' : 'este mes') + '</div>';
-  // morosidad por mes (línea) y atrasos por días (barras)
-  var W = 520, HH = 150, n = t.imor.length, mx = Math.max.apply(null, t.imor.map(function(x){ return x.imor; }).concat([5])), ptx = function(i){ return 30 + (n > 1 ? i * (W - 50) / (n - 1) : (W - 50) / 2); }, pty = function(v){ return 15 + (HH - 45) * (1 - v / mx); };
-  var lin = '<svg viewBox="0 0 ' + W + ' ' + HH + '" width="100%" role="img"><title>Morosidad por mes</title>' +
-    '<line x1="30" y1="' + pty(0) + '" x2="' + (W - 20) + '" y2="' + pty(0) + '" stroke="#ddd"/>' +
-    '<polyline fill="none" stroke="#c0392b" stroke-width="2.5" points="' + t.imor.map(function(x, i){ return ptx(i) + ',' + pty(x.imor); }).join(' ') + '"/>' +
-    t.imor.map(function(x, i){ return '<circle cx="' + ptx(i) + '" cy="' + pty(x.imor) + '" r="3.5" fill="#c0392b"/><text x="' + ptx(i) + '" y="' + (pty(x.imor) - 8) + '" font-size="11" text-anchor="middle" fill="#333">' + x.imor + '%</text><text x="' + ptx(i) + '" y="' + (HH - 8) + '" font-size="11" text-anchor="middle" fill="#777">' + esc(x.mes) + (x.actual ? '*' : '') + '</text>'; }).join('') + '</svg>';
-  var mxr = Math.max.apply(null, t.rangos.map(function(r){ return r.vencido; }).concat([1])), col = ['#f2c14e', '#e8913a', '#d35400', '#8e2d14'];
-  var bar = t.rangos.map(function(r, i){ return '<div class="tbr"><span>' + esc(r.rango) + ' días</span><div><i style="width:' + Math.max(2, Math.round(r.vencido / mxr * 100)) + '%;background:' + col[i] + '"></i></div><b>' + r.creditos + '</b><em>' + m(r.vencido) + '</em></div>'; }).join('');
-  h += '<div class="tbg2"><div class="tbp"><h3>Morosidad por mes</h3>' + lin + '<p class="mini" style="margin:2px 0 0;">De lo que venció en cada mes, el % que sigue sin pagarse hoy (si pagan tarde, el mes baja). *Mes en curso, hasta hoy.</p></div>' +
-    '<div class="tbp"><h3>Atrasos por días</h3>' + bar + '<p class="mini" style="margin:6px 0 0;">Créditos con atraso y su monto vencido (sin los que están en demanda).</p></div></div>';
-  // ranking + gestión
-  var rk = t.ranking.map(function(r){ var c0 = r.pct === null ? '' : (r.pct >= 90 ? 'var(--ac)' : (r.pct >= 80 ? '#b7791f' : 'var(--bad)'));
-    return '<tr><td>' + esc(tit(r.nombre)) + '</td><td class="r" style="color:' + c0 + ';font-weight:700;">' + (r.pct === null ? '—' : r.pct + '%') + '</td><td class="r">' + m(r.cobrado) + '</td><td class="r"' + (r.vencido > 0 ? ' style="color:var(--bad)"' : '') + '>' + m(r.vencido) + '</td><td class="r">' + r.atrasos + '</td></tr>'; }).join('');
-  var G = t.gestion[TB_MODO], PR = t.promesas[TB_MODO], cumpl = PR.cumplidas + PR.incumplidas ? Math.round(PR.cumplidas / (PR.cumplidas + PR.incumplidas) * 100) + '%' : '—';
-  var fila = function(a, b){ return '<div class="dato"><span>' + a + '</span><span><b>' + b + '</b></span></div>'; };
-  h += '<div class="tbg2"><div class="tbp"><h3>Promotores · cobranza del mes</h3><table class="cu"><tr><th>Promotor</th><th class="r">% cobrado</th><th class="r">Cobrado</th><th class="r">Vencido hoy</th><th class="r">Con atraso</th></tr>' + rk + '</table></div>' +
-    '<div class="tbp"><h3>Gestión del supervisor · ' + (TB_MODO === 'semana' ? 'semana' : 'mes') + '</h3>' + fila('Recordatorios enviados', G.recordatorios) + fila('Mensajes de atraso enviados', G.atrasos) +
-      fila('Promesas registradas', PR.registradas) + fila('Promesas cumplidas', PR.cumplidas + ' de ' + (PR.cumplidas + PR.incumplidas) + ' vencidas (' + cumpl + ')') + fila('Promesas por cumplirse', PR.pendientes) + '</div></div>';
-  if (t.listaPromesas.length) h += '<div class="tbp"><h3>Promesas de pago</h3><table class="cu"><tr><th>Crédito</th><th>Nombre</th><th class="r">Prometido</th><th>Fecha</th><th class="r">Pagado</th><th>Estado</th></tr>' +
-    t.listaPromesas.map(function(x){ var c1 = x.estado === 'cumplida' ? 'var(--ac)' : (x.estado === 'incumplida' ? 'var(--bad)' : 'var(--mu)');
-      return '<tr><td>' + esc(x.idCred) + '</td><td>' + esc(corto(tit(x.nombre))) + '</td><td class="r">' + m(x.monto) + '</td><td>' + esc(x.fecha.slice(0, 5)) + '</td><td class="r">' + m(x.pagado) + '</td><td style="color:' + c1 + ';font-weight:700;">' + x.estado + '</td></tr>'; }).join('') + '</table></div>';
-  h += '<button class="btn bs" onclick="vTablero(true)">↻ Actualizar</button><p class="mini">Se actualiza cada 5 minutos. Cobrado = lo pagado de las cuotas que vencían en el periodo hasta hoy (sin los créditos en demanda).</p></div>';
+    tbKpi('Cobranza ' + (sem ? 'de la semana' : 'del mes'), tbFmtPct(pc), m(P.cobrado) + ' de ' + m(P.exigible), tbColor(pc, 90)) +
+    tbKpi('Saldo vencido', m(X.vencido), X.atrasos + ' crédito' + (X.atrasos === 1 ? '' : 's') + ' con atraso') +
+    tbKpi('IMOR del mes', tbFmtPct(im ? im.imor : null), dIm === null ? '' : (dIm <= 0 ? '−' : '+') + Math.abs(dIm).toFixed(1) + ' pts vs ' + esc(im0.mes), dIm === null ? '' : (dIm <= 0 ? 'var(--ac)' : 'var(--bad)')) +
+    tbKpi('Recuperación de vencidos', m(P.recuperado), sem ? 'en la semana' : 'en el mes') +
+    (A && t.cartera && !TB_PROM ? tbKpi('Cartera vigente', m(t.cartera.vigente), 'Morosidad de cartera ' + t.cartera.mora.toFixed(1) + '% · ' + t.cartera.creditos + ' créditos', '', true) : '') + '</div>';
+  // metas del supervisor (solo administradores)
+  if (A && !TB_PROM) { var sp = (t.personas || []).filter(function(x){ return x.supervisor; })[0], prS = sp ? sp.pr.mes : null, pcP = prS ? tbPct(prS.c, prS.c + prS.i) : null, M = t.metas;
+    h += tbPanel('Cumplimiento de metas del supervisor' + (sp ? ' · ' + esc(tit(sp.nombre)) : '') + (t.diaSupervisor ? ' · día ' + t.diaSupervisor + ' de ' + M.dias : ''),
+      '<div class="tbg3">' + tbBarra('Cobranza del mes', tbPct(t.pr[''].mes.cobrado, t.pr[''].mes.exigible), M.cobranza, false, tbFmtPct(tbPct(t.pr[''].mes.cobrado, t.pr[''].mes.exigible)) + ' / ' + M.cobranza + '%') +
+      tbBarra('IMOR del mes', im ? im.imor : null, M.imor, true, tbFmtPct(im ? im.imor : null) + ' / ≤' + M.imor + '%') +
+      tbBarra('Promesas cumplidas', pcP, M.promesas, false, tbFmtPct(pcP) + ' / ' + M.promesas + '%') + '</div>', true); }
+  // morosidad por mes y antigüedad de saldos
+  var W = 520, HH = 160, vals = X.imor.map(function(x){ return x.imor; }), mx = Math.max.apply(null, vals.filter(function(v){ return v !== null; }).concat([5])) * 1.15, n = vals.length;
+  var px = function(i){ return 58 + i * (W - 86) / Math.max(1, n - 1); }, py = function(v){ return 14 + (HH - 44) * (1 - v / mx); };
+  var pts = X.imor.map(function(x, i){ return x.imor === null ? null : px(i) + ',' + py(x.imor); }).filter(Boolean).join(' ');
+  var svg = '<svg viewBox="0 0 ' + W + ' ' + HH + '" width="100%" role="img"><title>Morosidad por mes</title>' +
+    [0, 0.5, 1].map(function(f){ var v = mx * f, y = py(v); return '<line x1="40" y1="' + y + '" x2="' + (W - 14) + '" y2="' + y + '" stroke="#e7e5df"/><text x="34" y="' + (y + 4) + '" font-size="10" text-anchor="end" fill="#8a8a83">' + Math.round(v) + '%</text>'; }).join('') +
+    (pts ? '<polyline fill="none" stroke="#9b2c2c" stroke-width="2" points="' + pts + '"/>' : '') +
+    X.imor.map(function(x, i){ return (x.imor === null ? '' : '<circle cx="' + px(i) + '" cy="' + py(x.imor) + '" r="3" fill="#9b2c2c"/><text x="' + px(i) + '" y="' + (py(x.imor) - 8) + '" font-size="10.5" text-anchor="middle" fill="#333">' + x.imor.toFixed(1) + '%</text>') +
+      '<text x="' + px(i) + '" y="' + (HH - 10) + '" font-size="10.5" text-anchor="middle" fill="#6b6b66">' + esc(x.mes) + (x.actual ? '*' : '') + '</text>'; }).join('') + '</svg>';
+  var totV = X.rangos.reduce(function(a, r){ return a + r.vencido; }, 0);
+  h += '<div class="tbg2">' + tbPanel('Morosidad por mes', svg, false, 'De lo que venció en cada mes, el porcentaje que sigue sin pagarse hoy. *Mes en curso, hasta hoy.') +
+    tbPanel('Antigüedad de saldos vencidos', tbTabla([{ t: 'Días de atraso' }, { t: 'Créditos', r: 1 }, { t: 'Saldo', r: 1 }, { t: '%', r: 1 }],
+      X.rangos.map(function(r, i){ var p0 = tbPct(r.vencido, totV); return [r.rango, r.creditos, m(r.vencido), { v: tbFmtPct(p0), col: i === 3 && p0 > 40 ? 'var(--bad)' : '' }]; }).concat([[ '<b>Total</b>', '<b>' + X.atrasos + '</b>', '<b>' + m(totV) + '</b>', '' ]])), false, 'Sin los créditos en demanda.') + '</div>';
+  // desempeño por promotor
+  var filasP = proms.filter(function(nm){ return !TB_PROM || nm === TB_PROM; }).map(function(nm){ var o = t.pr[nm], q = o[TB_MODO], p0 = tbPct(q.cobrado, q.exigible), pr0 = o.promesas[per];
+    var f = [esc(tit(nm)), { v: tbFmtPct(p0), col: tbColor(p0, 90) }, m(q.cobrado), m(o.vencido), o.atrasos];
+    if (A) f.push(o.mensajes[per], pr0.c + ' / ' + (pr0.c + pr0.i)); return { p: p0 === null ? -1 : p0, f: f }; }).sort(function(a, b){ return b.p - a.p; }).map(function(x){ return x.f; });
+  var cabP = [{ t: 'Promotor' }, { t: 'Cobranza', r: 1 }, { t: 'Cobrado', r: 1 }, { t: 'Vencido hoy', r: 1 }, { t: 'Atrasos', r: 1 }].concat(A ? [{ t: 'Mensajes', r: 1 }, { t: 'Promesas cumplidas', r: 1 }] : []);
+  var gest;
+  if (A) gest = tbPanel('Gestión de cobranza por persona', tbTabla([{ t: 'Persona' }, { t: 'Recordatorios', r: 1 }, { t: 'Mensajes de atraso', r: 1 }, { t: 'Promesas', r: 1 }, { t: 'Cumplidas', r: 1 }],
+      (t.personas || []).map(function(x){ var q = x.pr[per]; return [esc(tit(x.nombre)) + (x.supervisor ? ' <span class="tbe">Supervisor</span>' : ''), x.rec[per], x.atr[per], q.r, q.c + ' de ' + (q.c + q.i)]; })), true);
+  else { var g = t.gestion, q2 = g.pr[per], pc2 = tbPct(q2.c, q2.c + q2.i);
+    gest = tbPanel('Mi gestión · ' + (sem ? 'semana' : 'mes'), tbTabla([{ t: 'Concepto' }, { t: 'Total', r: 1 }], [['Recordatorios enviados', g.rec[per]], ['Mensajes de atraso enviados', g.atr[per]], ['Promesas registradas', q2.r], ['Promesas cumplidas', q2.c + ' de ' + (q2.c + q2.i) + ' (' + tbFmtPct(pc2) + ')'], ['Promesas por cumplirse', q2.p]])); }
+  h += '<div class="tbg2">' + tbPanel('Desempeño por promotor', tbTabla(cabP, filasP)) + gest + '</div>';
+  // promesas
+  var LP = t.promesas.filter(function(x){ return !TB_PROM || x.promotor === TB_PROM; });
+  h += tbPanel('Promesas de pago', tbTabla([{ t: 'Crédito' }, { t: 'Acreditado' }, { t: 'Promotor' }, { t: 'Prometido', r: 1 }, { t: 'Fecha' }, { t: 'Pagado', r: 1 }, { t: 'Estado' }].concat(A ? [{ t: 'Registró' }] : []),
+    LP.map(function(x){ var f = [esc(x.idCred), esc(corto(tit(x.nombre))), esc(tit(x.promotor || '—')), m(x.monto), esc(x.fecha.slice(0, 5)), m(x.pagado), tbEtq(x.estado)]; if (A) f.push(esc(corto(tit(x.quien || '')))); return f; })), false,
+    'Cumplida: pagó al menos el 90% de lo prometido a más tardar en la fecha. Las promesas se registran en Cobrar, en los créditos con atraso.');
+  h += '<p class="tbn">Cobranza: lo pagado de las cuotas que vencían en el periodo, hasta hoy, sin créditos en demanda. Los datos se guardan 5 minutos; "Actualizar" trae los del momento.</p></div>';
   $('app').innerHTML = h;
 }
+
 function cbVer(ky){ CB_AB[ky] = !CB_AB[ky]; var y = scrollY; vCobrar(); scrollTo(0, y); }
 function cbCopiar(k){ var L = SEGM === 'rec' ? D.mensajes.recordatorio : D.mensajes.atrasos, x = L[k]; if (!x) return;
   var ok = function(){ var t = $('toast'); if (t) { t.textContent = 'Mensaje copiado'; t.classList.add('on'); setTimeout(function(){ t.classList.remove('on'); }, 1600); } else alert('Mensaje copiado.'); };
