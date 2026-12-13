@@ -548,7 +548,7 @@ function vTablero(fresco){
     t.imor.map(function(x, i){ return '<circle cx="' + ptx(i) + '" cy="' + pty(x.imor) + '" r="3.5" fill="#c0392b"/><text x="' + ptx(i) + '" y="' + (pty(x.imor) - 8) + '" font-size="11" text-anchor="middle" fill="#333">' + x.imor + '%</text><text x="' + ptx(i) + '" y="' + (HH - 8) + '" font-size="11" text-anchor="middle" fill="#777">' + esc(x.mes) + (x.actual ? '*' : '') + '</text>'; }).join('') + '</svg>';
   var mxr = Math.max.apply(null, t.rangos.map(function(r){ return r.vencido; }).concat([1])), col = ['#f2c14e', '#e8913a', '#d35400', '#8e2d14'];
   var bar = t.rangos.map(function(r, i){ return '<div class="tbr"><span>' + esc(r.rango) + ' días</span><div><i style="width:' + Math.max(2, Math.round(r.vencido / mxr * 100)) + '%;background:' + col[i] + '"></i></div><b>' + r.creditos + '</b><em>' + m(r.vencido) + '</em></div>'; }).join('');
-  h += '<div class="tbg2"><div class="tbp"><h3>Morosidad por mes</h3>' + lin + '<p class="mini" style="margin:2px 0 0;">Vencido ÷ lo que ya debía estar pagado al corte de cada mes. *Mes en curso, al día de hoy.</p></div>' +
+  h += '<div class="tbg2"><div class="tbp"><h3>Morosidad por mes</h3>' + lin + '<p class="mini" style="margin:2px 0 0;">De lo que venció en cada mes, el % que sigue sin pagarse hoy (si pagan tarde, el mes baja). *Mes en curso, hasta hoy.</p></div>' +
     '<div class="tbp"><h3>Atrasos por días</h3>' + bar + '<p class="mini" style="margin:6px 0 0;">Créditos con atraso y su monto vencido (sin los que están en demanda).</p></div></div>';
   // ranking + gestión
   var rk = t.ranking.map(function(r){ var c0 = r.pct === null ? '' : (r.pct >= 90 ? 'var(--ac)' : (r.pct >= 80 ? '#b7791f' : 'var(--bad)'));
