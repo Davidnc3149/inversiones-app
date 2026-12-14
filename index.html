@@ -292,6 +292,17 @@ function cerrarModal(){ var mo = $('modal'); if (mo) { mo.className = 'modal'; m
 function abrirModal(h){ var mo = $('modal'); mo.innerHTML = '<div class="mbox" onclick="event.stopPropagation()">' + h + '</div>'; mo.className = 'modal on'; }
 
 // ---------- HOY ----------
+// 14/12/2026: Estatus junta en una tarjeta a la persona con 2 o más créditos en la lista (mismo nombre: Octavio tiene dos fichas de cliente)
+var AGR_AB = {};
+function agrupar(L, modo){ var G = {}, ord = [];
+  L.forEach(function(c){ var k = norm(c.nombre).replace(/\s+/g, ' ').trim(); if (!G[k]) { G[k] = []; ord.push(k); } G[k].push(c); });
+  return ord.map(function(k){ var X = G[k]; if (X.length < 2) return filaCred(X[0], modo);
+    var ky = modo + '|' + k.replace(/[^a-z0-9 ]/g, ''), ab = !!AGR_AB[ky], tot = X.reduce(function(s, c){ return s + (modo === 'venc' ? c.vencido : (c.prox ? c.prox.falta : 0)); }, 0), dmax = Math.max.apply(null, X.map(function(c){ return c.diasAtraso || 0; }));
+    return '<div style="border:1px solid var(--ln);border-left:4px solid ' + (modo === 'venc' ? 'var(--bad)' : 'var(--ac)') + ';border-radius:16px;background:var(--sf);margin:0 0 8px;overflow:hidden;">' +
+      '<button class="f" style="margin:0;border:0;border-radius:0;" onclick="AGR_AB[\'' + ky + '\']=' + (ab ? 0 : 1) + ';var y=scrollY;vHoy();scrollTo(0,y)"><div class="av' + (modo === 'venc' ? ' r' : '') + '">' + esc(ini(X[0].nombre)) + '</div>' +
+      '<div class="tx"><div class="nm">' + esc(corto(X[0].nombre)) + ' <span class="chip" style="margin:0;">' + X.length + ' créditos</span></div><div class="dt">' + X.map(function(c){ return esc(c.id); }).join(' · ') + ' · ' + (ab ? 'ocultar ▴' : 'ver cada uno ▾') + '</div></div>' +
+      '<div class="mt">' + m(tot) + (modo === 'venc' ? '<small style="color:var(--bad)">hasta ' + dmax + ' d</small>' : '<small style="color:var(--mu);font-weight:600">en total</small>') + '</div></button>' +
+      (ab ? '<div style="padding:0 8px 4px;border-top:1px dashed var(--ln);">' + X.map(function(c){ return filaCred(c, modo); }).join('') + '</div>' : '') + '</div>'; }).join(''); }
 // 14/12/2026: filtro por tipo en Hoy / Estatus (Todos · Grupales · Ind. compuesto · Ind. simple)
 var HOY_T = '';
 function finTxt(c){ var f = c.fin; if (!f) return ''; return 'capital ' + m(f.cap) + ' + interés ' + m(f.int); }
@@ -311,8 +322,8 @@ function vHoy(){
     '<div class="k r"' + (sup() ? ' style="grid-column:1/-1;"' : '') + '><div class="t">Vencido</div><div class="v">' + m(venc.reduce(function(s, c){ return s + c.vencido; }, 0)) + '</div><div class="s">' + venc.length + ' crédito' + (venc.length === 1 ? '' : 's') + '</div></div>' +
     (sup() ? '' : '<div class="k"><div class="t">Por cobrar 7 días</div><div class="v">' + m(prox.reduce(function(s, x){ return s + x.q.falta; }, 0)) + '</div><div class="s">' + prox.length + ' cuotas</div></div>' +
     '<div class="k"><div class="t">Cartera</div><div class="v">' + m(A.reduce(function(s, c){ return s + c.debe; }, 0)) + '</div><div class="s">' + A.length + ' créditos activos</div></div>') + '</div>';
-  h += '<h2 class="sec">' + (sup() ? 'Próximos pagos' : 'Vencen esta semana') + '<span class="n">' + pr2.length + '</span></h2>' + (pr2.length ? pr2.slice(0, sup() ? 200 : 15).map(function(c){ return filaCred(c, 'prox'); }).join('') + (pr2.length > 15 ? '<p class="mini">… y ' + (pr2.length - 15) + ' más en Créditos.</p>' : '') : '<div class="vacio">Nada vence en los próximos 7 días.</div>');
-  h += '<h2 class="sec">Vencidos<span class="n r">' + venc.length + '</span></h2>' + (venc.length > 1 ? ordBtn('vHoy()') : '') + (venc.length ? venc.map(function(c){ return filaCred(c, 'venc'); }).join('') : '<div class="vacio">Sin vencidos. 🎉</div>');
+  h += '<h2 class="sec">' + (sup() ? 'Próximos pagos' : 'Vencen esta semana') + '<span class="n">' + pr2.length + '</span></h2>' + (pr2.length ? (sup() ? agrupar(pr2, 'prox') : pr2.slice(0, 15).map(function(c){ return filaCred(c, 'prox'); }).join('')) + (!sup() && pr2.length > 15 ? '<p class="mini">… y ' + (pr2.length - 15) + ' más en Créditos.</p>' : '') : '<div class="vacio">Nada vence en los próximos 7 días.</div>');
+  h += '<h2 class="sec">Vencidos<span class="n r">' + venc.length + '</span></h2>' + (venc.length > 1 ? ordBtn('vHoy()') : '') + (venc.length ? agrupar(venc, 'venc') : '<div class="vacio">Sin vencidos. 🎉</div>');
   if (demV.length) h += '<h2 class="sec">⚖️ En demanda<span class="n">' + demV.length + '</span></h2><p class="mini" style="margin-top:-4px;">Los lleva el área jurídica: no cuentan en el vencido de arriba ni en el Tablero (' + m(demV.reduce(function(s, c){ return s + c.vencido; }, 0)) + ').</p>' + demV.map(function(c){ return filaCred(c, 'venc'); }).join('');
   $('app').innerHTML = h + '</div>';
 }
