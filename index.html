@@ -519,7 +519,7 @@ function vCobrar(){ var M = D.mensajes || {}, todos = SEGM === 'rec' ? (M.record
     Lo.map(function(x){ var k = todos.indexOf(x), tx = moTexto(x), l = moListo(x) ? wa(x.tel, tx) : '', c = credDe(x.idCred), ky = SEGM + '|' + x.idVenc, ab = !!CB_AB[ky], md = moExtra(x);
     return '<div class="cb' + (x.enviado ? ' ok' : '') + (SEGM === 'atr' ? ' at' : '') + '"><div class="cb1"><div class="tx"><div class="nm">' + (x.enviado ? '✓ ' : '') + esc(corto(x.nombre)) + '</div><div class="dt">' + esc(x.idCred) +
         (SEGM === 'atr' ? ' · <b style="color:var(--bad)">' + x.dias + ' día' + (x.dias === 1 ? '' : 's') + '</b>' + (x.detalle ? ' · ' + esc(x.detalle.split(':')[0]) : '') : ' · vence ' + esc(x.fecha.slice(0, 5))) +
-        (x.enviado ? ' · <span style="color:var(--ac)">enviado ' + esc(String(x.enviado)) + '</span>' : '') + '</div></div><div class="mt">' + m(x.falta) + (md && md.suma > 0.5 ? '<small style="color:var(--bad);display:block;font-size:12px;">' + [md.mora > 0.5 ? '+ ' + m(md.mora) + ' moratorio' : '', md.gastos > 0.5 ? '+ ' + m(md.gastos) + ' gastos' : ''].filter(Boolean).join('<br>') + '</small>' : '') + '</div></div>' +
+        (x.enviado ? ' · <span style="color:var(--ac)">enviado ' + esc(String(x.enviado)) + '</span>' : '') + '</div></div><div class="mt">' + m(x.falta) + (moOn() && MO_DAT[x.idCred] && MO_DAT[x.idCred].error ? '<small style="color:var(--mu);display:block;font-size:11.5px;" title="' + esc(MO_DAT[x.idCred].error) + '">sin cálculo de moratorio; el mensaje va sin extras</small>' : '') + (md && md.suma > 0.5 ? '<small style="color:var(--bad);display:block;font-size:12px;">' + [md.mora > 0.5 ? '+ ' + m(md.mora) + ' moratorio' : '', md.gastos > 0.5 ? '+ ' + m(md.gastos) + ' gastos' : ''].filter(Boolean).join('<br>') + '</small>' : '') + '</div></div>' +
       '<button class="cbv" onclick="cbVer(\'' + ky + '\')">' + (ab ? 'Ocultar mensaje ▴' : 'Ver mensaje ▾') + '</button>' + (ab ? '<div class="bur" style="margin:4px 0 8px;max-height:none;overflow:visible;white-space:pre-wrap;">' + esc(tx) + '</div>' : '') +
       '<div class="cbb">' + (!moListo(x) ? '<span class="w0">calculando…</span>' : (l ? '<a class="w1" target="_blank" href="' + l + '" onclick="marcarEnviado(' + k + ')">💬 WhatsApp</a>' : '<span class="w0">sin teléfono</span>')) +
         '<button onclick="cbCopiar(' + k + ')">📋 Copiar</button>' +
@@ -537,7 +537,7 @@ function promHtml(x, ky){
   var id = 'pm' + String(ky).replace(/[^A-Za-z0-9]/g, '');
   return h + '<div style="display:grid;grid-template-columns:1fr 1fr auto;gap:6px;margin-top:8px;align-items:end;">' +
     '<label class="mini" style="margin:0;">Pagará el<input type="date" id="' + id + 'f" min="' + hoyIso() + '" style="width:100%;"></label>' +
-    '<label class="mini" style="margin:0;">Monto<input type="number" id="' + id + 'm" value="' + Math.round(x.falta) + '" min="1" style="width:100%;"></label>' +
+    '<label class="mini" style="margin:0;">Monto<input type="number" id="' + id + 'm" value="' + Math.round(x.falta + ((moExtra(x) || {}).suma || 0)) + '" min="1" style="width:100%;"></label>' +
     '<button class="btn bp" style="margin:0;padding:9px 12px;" onclick="promGuardar(\'' + x.idCred + '\',\'' + esc(x.idVenc) + '\',\'' + id + '\',\'' + ky + '\')">Guardar</button></div>' +
     '<button class="cbv" onclick="PROM_AB[\'' + ky + '\']=0;var y=scrollY;vCobrar();scrollTo(0,y)">Cancelar</button>';
 }
