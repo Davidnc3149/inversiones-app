@@ -492,13 +492,20 @@ function dispVerApp(id){ var el = $('dispApp'); if (!el) return; if (el.style.di
 // 13/12/2026: marca "Incluir moratorio y gastos de cobranza" en Atrasos (Giovanni). Calcula con ⚖️ Moratorios
 // (gastos 30% sobre lo vencido) y agrega las líneas al final del mensaje. No registra nada.
 // 13/12/2026 (Giovanni): dos marcas separadas — interés moratorio y gastos de cobranza; cada una suma lo suyo.
-var MO_M = false, MO_G = false, MO_DAT = {};
-try { MO_M = localStorage.getItem('ic_mora_m') === '1'; MO_G = localStorage.getItem('ic_mora_g') === '1';
-  if (localStorage.getItem('ic_mora_msj') === '1') { MO_M = MO_G = true; localStorage.removeItem('ic_mora_msj'); } } catch (e) {}   // la marca única de antes prende las dos
-function moOn(){ return SEGM === 'atr' && (MO_M || MO_G); }
-function moMarca(cual, v){ if (cual === 'm') MO_M = !!v; else MO_G = !!v; try { localStorage.setItem('ic_mora_m', MO_M ? '1' : '0'); localStorage.setItem('ic_mora_g', MO_G ? '1' : '0'); } catch (e) {} var y = scrollY; vCobrar(); scrollTo(0, y); }
-function moExtra(x){ var d = MO_DAT[x.idCred]; if (!moOn() || !d || d === 'c' || d.error) return null;
-  var mo = MO_M ? (d.mora || 0) : 0, ga = MO_G ? (d.gastos || 0) : 0; return { mora: mo, gastos: ga, suma: mo + ga, porDia: MO_M ? (d.porDia || 0) : 0 }; }
+// 14/12/2026: moratorio y gastos de cobranza se marcan en cada tarjeta (antes eran dos casillas para todos)
+var MO_C = {}, MO_DAT = {};
+try { localStorage.removeItem('ic_mora_m'); localStorage.removeItem('ic_mora_g'); localStorage.removeItem('ic_mora_msj'); } catch (e) {}
+function moSel(x){ return SEGM === 'atr' ? (MO_C[x.idCred] || {}) : {}; }
+function moOn(x){ var s = moSel(x); return !!(s.m || s.g); }
+function moMarca(id, cual, v){ var s = MO_C[id] = MO_C[id] || {}; s[cual] = !!v; if (v && !MO_DAT[id]) moCargar([{ idCred: id }]); var y = scrollY; vCobrar(); scrollTo(0, y); }
+function moExtra(x){ var d = MO_DAT[x.idCred], s = moSel(x); if (!moOn(x) || !d || d === 'c' || d.error) return null;
+  var mo = s.m ? (d.mora || 0) : 0, ga = s.g ? (d.gastos || 0) : 0; return { mora: mo, gastos: ga, suma: mo + ga, porDia: s.m ? (d.porDia || 0) : 0 }; }
+function moCaja(x){ if (SEGM !== 'atr') return ''; var s = moSel(x), d = MO_DAT[x.idCred];
+  var ck = function(k, tx){ return '<label style="display:flex;align-items:center;gap:7px;cursor:pointer;"><input type="checkbox" style="width:18px;height:18px;margin:0;"' + (s[k] ? ' checked' : '') + ' onchange="moMarca(\'' + esc(x.idCred) + '\',\'' + k + '\',this.checked)"><span>' + tx + '</span></label>'; };
+  return '<div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin:8px 0 2px;padding:7px 10px;border:1px dashed var(--ln);border-radius:10px;font-size:12.5px;">' +
+    ck('m', 'Interés moratorio' + (s.m && d && d.mora > 0.5 ? ' <b style="color:var(--bad)">' + m(d.mora) + '</b>' : '')) +
+    ck('g', 'Gastos de cobranza' + (s.g && d && d.gastos > 0.5 ? ' <b style="color:var(--bad)">' + m(d.gastos) + '</b>' : ' (30%)')) +
+    (moOn(x) && d === 'c' ? '<span style="color:var(--mu)">calculando…</span>' : '') + '</div>'; }
 function moCargar(L){ var ids = L.map(function(x){ return x.idCred; }).filter(function(id, i, a){ return a.indexOf(id) === i && !MO_DAT[id]; });
   if (!ids.length) return; ids.forEach(function(id){ MO_DAT[id] = 'c'; });
   leer('appMoraVarios', [ids], function(r){ ids.forEach(function(id){ MO_DAT[id] = (r && r[id]) || { error: 'sin dato' }; }); if (TAB === 'cobrar') { var y = scrollY; vCobrar(); scrollTo(0, y); } },
@@ -521,7 +528,7 @@ function ctCaja(x){ if (!x.contrato) return ''; var c = x.contrato, vd = c.estad
     '<input type="checkbox" style="width:18px;height:18px;flex:none;margin:1px 0 0;"' + (ctOn(x) ? ' checked' : '') + ' onchange="ctMarca(\'' + esc(x.idCred) + '\',this.checked)">' +
     '<span><b>' + t + '</b>' + ' · capital ' + m(c.capital) + (c.prorrogas ? ' · ' + c.prorrogas + ' prórroga' + (c.prorrogas > 1 ? 's' : '') : '') +
     '<small style="display:block;color:var(--mu);font-size:11.5px;margin-top:1px;">' + (ctOn(x) ? 'Recordatorio incluido al final del mensaje' : 'Sin recordatorio') + '</small></span></label>'; }
-function moListo(x){ return !(moOn() && MO_DAT[x.idCred] === 'c'); }
+function moListo(x){ return !(moOn(x) && MO_DAT[x.idCred] === 'c'); }
 function vCobrar(){ var M = D.mensajes || {}, todos = SEGM === 'rec' ? (M.recordatorio || []) : (M.atrasos || []);
   var cuenta = function(L, k){ return L.filter(function(x){ return tipoK(credDe(x.idCred)) === k; }).length; };
   if (!vCobrar._ya) { vCobrar._ya = 1; var tot = function(k){ return cuenta(M.recordatorio || [], k) + cuenta(M.atrasos || [], k); }; if (!tot(SEGT)) { var k1 = ['G','C','S'].filter(function(k){ return tot(k) > 0; })[0]; if (k1) SEGT = k1; }
@@ -533,17 +540,14 @@ function vCobrar(){ var M = D.mensajes || {}, todos = SEGM === 'rec' ? (M.record
     '<div class="seg"><button class="' + (SEGM === 'rec' ? 'on' : '') + '" onclick="SEGM=\'rec\';vCobrar()">Recordatorio hoy y mañana (' + cuenta(M.recordatorio || [], SEGT) + ')</button><button class="' + (SEGM === 'atr' ? 'on' : '') + '" onclick="SEGM=\'atr\';vCobrar()">Atrasos (' + cuenta(M.atrasos || [], SEGT) + ')</button></div>' +
     ((M.errorRec || M.errorAtr) ? '<div class="aviso a">No se pudieron armar algunos mensajes: ' + esc(M.errorRec || M.errorAtr) + '</div>' : '');
   // 15/11/2026: lista compacta. El mensaje se despliega con "Ver mensaje"; botones WhatsApp · Copiar · Ya pagó. Los ya enviados bajan al final.
-  if (SEGM === 'atr' && L.length) { var mk = function(k, on, tx){ return '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;flex:1;min-width:150px;"><input type="checkbox" style="width:18px;height:18px;"' + (on ? ' checked' : '') + ' onchange="moMarca(\'' + k + '\',this.checked)"><span>' + tx + '</span></label>'; };
-    h += '<div class="cbz" style="display:block;"><div style="margin-bottom:6px;">Agregar al mensaje:</div><div style="display:flex;gap:10px;flex-wrap:wrap;">' + mk('m', MO_M, '<b>Interés moratorio</b>') + mk('g', MO_G, '<b>Gastos de cobranza</b> (30%)') + '</div></div>';
-    if (MO_M || MO_G) moCargar(L); }
   var env = L.filter(function(x){ return x.enviado; }).length, Lo = L.filter(function(x){ return !x.enviado; }).concat(L.filter(function(x){ return x.enviado; }));
-  var tExt = 0, tOk = moOn(); L.forEach(function(x){ var e = moExtra(x); if (e) tExt += e.suma; else if (tOk && MO_DAT[x.idCred] === 'c') tOk = false; });
-  h += L.length ? '<div class="cbz"><span>Total ' + m(L.reduce(function(s, x){ return s + x.falta; }, 0)) + (tOk && tExt > 0.5 ? ' <span style="color:var(--bad)">+ ' + m(tExt) + '</span>' : (moOn() && !tOk ? ' <span style="color:var(--mu)">· calculando…</span>' : '')) + '</span><span>Enviados ' + env + ' de ' + L.length + '</span></div><div class="bar" style="margin:0 0 10px;"><i style="width:' + Math.round(env / L.length * 100) + '%"></i></div>' +
+  var tExt = 0, tOk = true, tAlg = false; L.forEach(function(x){ if (!moOn(x)) return; tAlg = true; var e = moExtra(x); if (e) tExt += e.suma; else if (MO_DAT[x.idCred] === 'c') tOk = false; });
+  h += L.length ? '<div class="cbz"><span>Total ' + m(L.reduce(function(s, x){ return s + x.falta; }, 0)) + (tOk && tExt > 0.5 ? ' <span style="color:var(--bad)">+ ' + m(tExt) + '</span>' : (tAlg && !tOk ? ' <span style="color:var(--mu)">· calculando…</span>' : '')) + '</span><span>Enviados ' + env + ' de ' + L.length + '</span></div><div class="bar" style="margin:0 0 10px;"><i style="width:' + Math.round(env / L.length * 100) + '%"></i></div>' +
     Lo.map(function(x){ var k = todos.indexOf(x), tx = msgTx(x), l = moListo(x) ? wa(x.tel, tx) : '', c = credDe(x.idCred), ky = SEGM + '|' + x.idVenc, ab = !!CB_AB[ky], md = moExtra(x);
     return '<div class="cb' + (x.enviado ? ' ok' : '') + (SEGM === 'atr' ? ' at' : '') + '"><div class="cb1"><div class="tx"><div class="nm">' + (x.enviado ? '✓ ' : '') + esc(corto(x.nombre)) + '</div><div class="dt">' + esc(x.idCred) +
         (SEGM === 'atr' ? ' · <b style="color:var(--bad)">' + x.dias + ' día' + (x.dias === 1 ? '' : 's') + '</b>' + (x.detalle ? ' · ' + esc(x.detalle.split(':')[0]) : '') : ' · vence ' + esc(x.fecha.slice(0, 5))) +
-        (x.enviado ? ' · <span style="color:var(--ac)">enviado ' + esc(String(x.enviado)) + '</span>' : '') + '</div>' + ((adm() || sup()) && x.promotor ? '<div class="dt">👤 ' + esc(x.promotor) + '</div>' : '') + '</div><div class="mt">' + m(x.falta) + (moOn() && MO_DAT[x.idCred] && MO_DAT[x.idCred].error ? '<small style="color:var(--mu);display:block;font-size:11.5px;" title="' + esc(MO_DAT[x.idCred].error) + '">sin cálculo de moratorio; el mensaje va sin extras</small>' : '') + (md && md.suma > 0.5 ? '<small style="color:var(--bad);display:block;font-size:12px;">' + [md.mora > 0.5 ? '+ ' + m(md.mora) + ' moratorio' : '', md.gastos > 0.5 ? '+ ' + m(md.gastos) + ' gastos' : ''].filter(Boolean).join('<br>') + '</small>' : '') + '</div></div>' +
-      ctCaja(x) + '<button class="cbv" onclick="cbVer(\'' + ky + '\')">' + (ab ? 'Ocultar mensaje ▴' : 'Ver mensaje ▾') + '</button>' + (ab ? '<div class="bur" style="margin:4px 0 8px;max-height:none;overflow:visible;white-space:pre-wrap;">' + esc(tx) + '</div>' : '') +
+        (x.enviado ? ' · <span style="color:var(--ac)">enviado ' + esc(String(x.enviado)) + '</span>' : '') + '</div>' + ((adm() || sup()) && x.promotor ? '<div class="dt">👤 ' + esc(x.promotor) + '</div>' : '') + '</div><div class="mt">' + m(x.falta) + (moOn(x) && MO_DAT[x.idCred] && MO_DAT[x.idCred].error ? '<small style="color:var(--mu);display:block;font-size:11.5px;" title="' + esc(MO_DAT[x.idCred].error) + '">sin cálculo de moratorio; el mensaje va sin extras</small>' : '') + (md && md.suma > 0.5 ? '<small style="color:var(--bad);display:block;font-size:12px;">' + [md.mora > 0.5 ? '+ ' + m(md.mora) + ' moratorio' : '', md.gastos > 0.5 ? '+ ' + m(md.gastos) + ' gastos' : ''].filter(Boolean).join('<br>') + '</small>' : '') + '</div></div>' +
+      ctCaja(x) + moCaja(x) + '<button class="cbv" onclick="cbVer(\'' + ky + '\')">' + (ab ? 'Ocultar mensaje ▴' : 'Ver mensaje ▾') + '</button>' + (ab ? '<div class="bur" style="margin:4px 0 8px;max-height:none;overflow:visible;white-space:pre-wrap;">' + esc(tx) + '</div>' : '') +
       '<div class="cbb">' + (!moListo(x) ? '<span class="w0">calculando…</span>' : (l ? '<a class="w1" target="_blank" href="' + l + '" onclick="marcarEnviado(' + k + ')">💬 WhatsApp</a>' : '<span class="w0">sin teléfono</span>')) +
         '<button onclick="cbCopiar(' + k + ')">📋 Copiar</button>' +
         (adm() && c && !c.porDispersar ? '<button onclick="pagoAbrir(\'' + x.idCred + '\')">💵 Ya pagó</button>' : '<button onclick="ficha(\'' + x.idCred + '\')">👁 Ver</button>') + '</div>' + promHtml(x, ky) + '</div>'; }).join('')
@@ -554,21 +558,32 @@ var CB_AB = {};
 var PROM_AB = {};
 function promHtml(x, ky){
   if (SEGM !== 'atr' || !(sup() || adm())) return '';
-  var pr = (D.promesas || {})[String(x.idCred).toUpperCase()], h = '';
-  if (pr) h += '<div class="mini" style="margin:8px 0 0;color:var(--ac);font-weight:700;">🤝 Prometió pagar ' + m(pr.monto) + ' el ' + esc(pr.fecha.slice(0, 5)) + (pr.quien ? ' <span style="color:var(--mu);font-weight:600;">· ' + esc(String(pr.quien).replace(' (app)', '')) + '</span>' : '') + '</div>';
-  if (!PROM_AB[ky]) return h + '<button class="cbv" style="margin-top:6px;" onclick="PROM_AB[\'' + ky + '\']=1;var y=scrollY;vCobrar();scrollTo(0,y)">🤝 ' + (pr ? 'Cambiar promesa de pago' : 'Registrar promesa de pago') + '</button>';
-  var id = 'pm' + String(ky).replace(/[^A-Za-z0-9]/g, '');
-  return h + '<div style="display:grid;grid-template-columns:1fr 1fr auto;gap:6px;margin-top:8px;align-items:end;">' +
-    '<label class="mini" style="margin:0;">Pagará el<input type="date" id="' + id + 'f" min="' + hoyIso() + '" style="width:100%;"></label>' +
-    '<label class="mini" style="margin:0;">Monto<input type="number" id="' + id + 'm" value="' + Math.round(x.falta + ((moExtra(x) || {}).suma || 0)) + '" min="1" style="width:100%;"></label>' +
-    '<button class="btn bp" style="margin:0;padding:9px 12px;" onclick="promGuardar(\'' + x.idCred + '\',\'' + esc(x.idVenc) + '\',\'' + id + '\',\'' + ky + '\')">Guardar</button></div>' +
-    '<button class="cbv" onclick="PROM_AB[\'' + ky + '\']=0;var y=scrollY;vCobrar();scrollTo(0,y)">Cancelar</button>';
+  var c = credDe(x.idCred), P = D.promesas || {}, base = String(x.idCred).toUpperCase();
+  // 14/12/2026: grupales → una promesa por cada integrante que debe
+  var deben = c && c.modalidad === 'GRUPAL' ? (c.integrantes || []).filter(function(i){ return i.debe > 0.5; }) : [];
+  if (deben.length) return '<div style="margin-top:8px;border-top:1px dashed var(--ln);padding-top:6px;"><div class="mini" style="margin:0 0 4px;font-weight:700;">🤝 Promesas de pago por integrante</div>' +
+    deben.map(function(i){ var k = String(i.id).toUpperCase(); return promUno(x, ky + '|' + k, P[base + '|' + k], i.debe, { id: k, nombre: i.nombre }); }).join('') +
+    (c.sinDesglose ? '<div class="mini" style="color:#a86a12;margin:4px 0 0;">Hay pagos sin desglose: confirma con el grupo quién falta.</div>' : '') + '</div>';
+  return promUno(x, ky, P[base], x.falta + ((moExtra(x) || {}).suma || 0), null);
 }
-function promGuardar(idCred, idVenc, id, ky){
+function promUno(x, ky, pr, sug, it){
+  var h = '', ab = PROM_AB[ky], cab = it ? '<b>' + esc(corto(it.nombre)) + '</b> <span style="color:var(--mu)">debe ' + m(it.debe || sug) + '</span>' : '';
+  if (it) h += '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;font-size:13px;"><span>' + cab + '</span>' + (ab ? '' : '<button class="cbv" style="padding:2px 0;" onclick="PROM_AB[\'' + ky + '\']=1;var y=scrollY;vCobrar();scrollTo(0,y)">' + (pr ? 'Cambiar' : 'Registrar') + '</button>') + '</div>';
+  if (pr) h += '<div class="mini" style="margin:' + (it ? '0' : '8px 0 0') + ';color:var(--ac);font-weight:700;">🤝 Prometió pagar ' + m(pr.monto) + ' el ' + esc(pr.fecha.slice(0, 5)) + (pr.quien ? ' <span style="color:var(--mu);font-weight:600;">· ' + esc(String(pr.quien).replace(' (app)', '')) + '</span>' : '') + '</div>';
+  if (!ab) return it ? h : h + '<button class="cbv" style="margin-top:6px;" onclick="PROM_AB[\'' + ky + '\']=1;var y=scrollY;vCobrar();scrollTo(0,y)">🤝 ' + (pr ? 'Cambiar promesa de pago' : 'Registrar promesa de pago') + '</button>';
+  var id = 'pm' + String(ky).replace(/[^A-Za-z0-9]/g, '');
+  return h + '<div style="display:grid;grid-template-columns:1fr 1fr auto;gap:6px;margin-top:6px;align-items:end;">' +
+    '<label class="mini" style="margin:0;">Pagará el<input type="date" id="' + id + 'f" min="' + hoyIso() + '" style="width:100%;"></label>' +
+    '<label class="mini" style="margin:0;">Monto<input type="number" id="' + id + 'm" value="' + Math.round(sug) + '" min="1" style="width:100%;"></label>' +
+    '<button class="btn bp" style="margin:0;padding:9px 12px;" onclick="promGuardar(\'' + x.idCred + '\',\'' + esc(x.idVenc) + '\',\'' + id + '\',\'' + esc(ky) + '\',\'' + (it ? esc(it.id) : '') + '\')">Guardar</button></div>' +
+    '<button class="cbv" onclick="PROM_AB[\'' + esc(ky) + '\']=0;var y=scrollY;vCobrar();scrollTo(0,y)">Cancelar</button>';
+}
+function promGuardar(idCred, idVenc, id, ky, idInt){
   var f = ($(id + 'f') || {}).value, mo = num(($(id + 'm') || {}).value), x = credDe(idCred);
+  var it = idInt && x ? (x.integrantes || []).filter(function(i){ return String(i.id).toUpperCase() === idInt; })[0] : null;
   if (!f) { alert('Pon la fecha en que prometió pagar.'); return; } if (!(mo > 0)) { alert('Pon el monto.'); return; }
-  escribir('appPromesa', [{ idCred: idCred, idVenc: idVenc, fecha: f, monto: mo, nombre: x ? x.nombre : '' }], function(r){
-    D.promesas = D.promesas || {}; D.promesas[String(idCred).toUpperCase()] = { fecha: r.fecha, monto: r.monto, quien: D.yo.nombre };
+  escribir('appPromesa', [{ idCred: idCred, idVenc: idVenc, fecha: f, monto: mo, nombre: it ? it.nombre : (x ? x.nombre : ''), idInt: idInt || '' }], function(r){
+    D.promesas = D.promesas || {}; D.promesas[String(idCred).toUpperCase() + (idInt ? '|' + idInt : '')] = { fecha: r.fecha, monto: r.monto, quien: D.yo.nombre };
     PROM_AB[ky] = 0; TB = null; var y = scrollY; vCobrar(); scrollTo(0, y); });
 }
 
