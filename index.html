@@ -126,6 +126,7 @@
 .tbk .t{font-size:11.5px;color:var(--mu);font-weight:600;}
 .tbk .v{font-size:22px;font-weight:700;margin:4px 0 2px;font-variant-numeric:tabular-nums;}
 .tbk .s{font-size:12px;color:var(--mu);}
+.tbk.ck,.tbt tr.ck{cursor:pointer;} .tbk.ck:hover{border-color:var(--ac);box-shadow:0 1px 4px rgba(0,0,0,.06);} .tbt tr.ck:hover td{background:var(--acs);} .tbk.ck .t:after{content:' ›';}
 .tbp{background:var(--sf);border:1px solid var(--ln);border-radius:10px;padding:12px 14px;margin-bottom:12px;}
 .tbp h3{margin:0 0 10px;font-size:14px;font-weight:700;display:flex;justify-content:space-between;gap:8px;align-items:center;}
 .tbx{border-color:#9fb8d6;background:#f6f9fd;}
@@ -668,13 +669,38 @@ var TB = null, TB_MODO = 'mes', TB_PROM = '';
 function tbPct(a, b){ return b > 0.5 ? Math.round(a / b * 1000) / 10 : null; }
 function tbFmtPct(v){ return v === null || v === undefined ? '—' : v.toFixed(1) + '%'; }
 function tbColor(v, meta, menorEsMejor){ if (v === null || v === undefined) return ''; var ok = menorEsMejor ? v <= meta : v >= meta, cerca = menorEsMejor ? v <= meta * 1.25 : v >= meta * 0.9; return ok ? 'var(--ac)' : (cerca ? '#a86a12' : 'var(--bad)'); }
-function tbKpi(t, v, s, col, extra){ return '<div class="tbk' + (extra ? ' tbx' : '') + '"><div class="t">' + t + '</div><div class="v"' + (col ? ' style="color:' + col + '"' : '') + '>' + v + '</div><div class="s">' + (s || '') + '</div></div>'; }
+function tbKpi(t, v, s, col, extra, oc){ return '<div class="tbk' + (extra ? ' tbx' : '') + (oc ? ' ck" onclick="' + oc : '') + '"><div class="t">' + t + '</div><div class="v"' + (col ? ' style="color:' + col + '"' : '') + '>' + v + '</div><div class="s">' + (s || '') + '</div></div>'; }
 function tbPanel(t, cuerpo, extra, nota){ return '<div class="tbp' + (extra ? ' tbx' : '') + '"><h3>' + t + (extra ? '<span class="tbad">Solo administradores</span>' : '') + '</h3>' + cuerpo + (nota ? '<p class="tbn">' + nota + '</p>' : '') + '</div>'; }
 function tbTabla(cab, filas){ return '<div class="tbsc"><table class="tbt"><tr>' + cab.map(function(c){ return '<th' + (c.r ? ' class="r"' : '') + '>' + c.t + '</th>'; }).join('') + '</tr>' +
-  (filas.length ? filas.map(function(f){ return '<tr>' + f.map(function(c, i){ return '<td' + (cab[i].r ? ' class="r"' : '') + (c && c.col ? ' style="color:' + c.col + '"' : '') + '>' + (c && c.v !== undefined ? c.v : c) + '</td>'; }).join('') + '</tr>'; }).join('') : '<tr><td colspan="' + cab.length + '" class="tbn">Sin datos en el periodo.</td></tr>') + '</table></div>'; }
+  (filas.length ? filas.map(function(f0){ var f = f0.f || f0; return '<tr' + (f0.oc ? ' class="ck" onclick="' + f0.oc + '"' : '') + '>' + f.map(function(c, i){ return '<td' + (cab[i].r ? ' class="r"' : '') + (c && c.col ? ' style="color:' + c.col + '"' : '') + '>' + (c && c.v !== undefined ? c.v : c) + '</td>'; }).join('') + '</tr>'; }).join('') : '<tr><td colspan="' + cab.length + '" class="tbn">Sin datos en el periodo.</td></tr>') + '</table></div>'; }
 function tbEtq(est){ var c = { cumplida: ['Cumplida', 'ok'], incumplida: ['Incumplida', 'mal'], pendiente: ['Pendiente', ''] }[est] || [est, '']; return '<span class="tbe ' + c[1] + '">' + c[0] + '</span>'; }
 function tbBarra(t, v, meta, menorEsMejor, txt){ var pc = v === null ? 0 : Math.max(3, Math.min(100, menorEsMejor ? (v <= meta ? 100 : meta / v * 100) : v / meta * 100));
   return '<div class="tbm"><div><span>' + t + '</span><b>' + txt + '</b></div><i><u style="width:' + pc + '%;background:' + (tbColor(v, meta, menorEsMejor) || 'var(--ln)') + '"></u></i></div>'; }
+// 14/12/2026: cada número del tablero se abre y muestra los créditos que lo forman; tocando uno se va a su ficha
+function tbIr(id){ if (credDe(id)) ficha(id); else repAbrir(id); }
+function tbFil(L){ return TB_PROM ? L.filter(function(x){ return x.p === TB_PROM; }) : L; }
+function tbTipo(k){ return k === 'G' ? 'Grupal' : (k === 'S' ? 'Simple' : 'Compuesto'); }
+function tbDet(cual, arg){ var t = TB, D0 = t.det || {}, sem = TB_MODO === 'semana', per = sem ? 'de la semana' : 'del mes', h = '', L, tot;
+  var fila = function(x, cols){ return { f: cols, oc: 'tbIr(\'' + esc(x.id) + '\')' }; };
+  var cPend = function(L){ tot = L.reduce(function(a, x){ return a + x.ex - x.co; }, 0);
+    return tbTabla([{ t: 'Crédito' }, { t: 'Acreditado' }, { t: 'Promotor' }, { t: 'Debía', r: 1 }, { t: 'Pagado', r: 1 }, { t: 'Falta', r: 1 }],
+      L.map(function(x){ return fila(x, [esc(x.id) + ' <span class="tbn" style="margin:0;">' + tbTipo(x.k) + '</span>', esc(corto(tit(x.n))), esc(tit(x.p)), m(x.ex), m(x.co), { v: m(x.ex - x.co), col: 'var(--bad)' }]); })
+      .concat(L.length ? [['<b>Total</b>', '', '', '', '', '<b>' + m(tot) + '</b>']] : [])); };
+  var cAtr = function(L){ tot = L.reduce(function(a, x){ return a + x.v; }, 0);
+    return tbTabla([{ t: 'Crédito' }, { t: 'Acreditado' }, { t: 'Promotor' }, { t: 'Cuotas', r: 1 }, { t: 'Días', r: 1 }, { t: 'Vencido', r: 1 }],
+      L.map(function(x){ return fila(x, [esc(x.id) + ' <span class="tbn" style="margin:0;">' + tbTipo(x.k) + '</span>', esc(corto(tit(x.n))), esc(tit(x.p)), x.c, x.d, { v: m(x.v), col: 'var(--bad)' }]); })
+      .concat(L.length ? [['<b>Total</b>', '', '', '', '', '<b>' + m(tot) + '</b>']] : [])); };
+  if (cual === 'cob') { if (arg) { sem = arg === 'semana'; per = sem ? 'de la semana' : 'del mes'; } L = tbFil((D0.pend || {})[arg || TB_MODO] || []);
+    h = tbPanel('Cuotas ' + per + ' sin cubrir · ' + L.length + ' crédito' + (L.length === 1 ? '' : 's'), cPend(L), false, 'Cuotas que vencían ' + (sem ? 'desde el lunes' : 'desde el día 1') + ' hasta hoy y no se han pagado completas. Es lo que falta para llegar al 100% de cobranza.'); }
+  if (cual === 'venc') { L = tbFil(D0.atr || []); if (arg !== undefined) L = L.filter(function(x){ return x.r === arg; });
+    h = tbPanel('Saldo vencido' + (arg !== undefined ? ' · ' + ['1 a 7', '8 a 15', '16 a 30', 'más de 30'][arg] + ' días' : '') + ' · ' + L.length + ' crédito' + (L.length === 1 ? '' : 's'), cAtr(L), false, 'Todo lo vencido de cada crédito hasta hoy. Sin los créditos en demanda.'); }
+  if (cual === 'rec') { L = tbFil((D0.rec || {})[TB_MODO] || []); tot = L.reduce(function(a, x){ return a + x.m; }, 0);
+    h = tbPanel('Recuperación ' + per + ' · ' + m(tot), tbTabla([{ t: 'Pagó' }, { t: 'Crédito' }, { t: 'Acreditado' }, { t: 'Promotor' }, { t: 'Vencía' }, { t: 'Días tarde', r: 1 }, { t: 'Monto', r: 1 }],
+      L.map(function(x){ return fila(x, [esc(x.f.slice(0, 5)), esc(x.id), esc(corto(tit(x.n))), esc(tit(x.p)), esc(x.fv), x.d, m(x.m)]); })), false, 'Pagos que llegaron más de 1 día después de que venció su cuota (sin renovaciones ni consolidaciones).'); }
+  if (cual === 'prom') { var o = t.pr[arg] || {}, q = o[TB_MODO] || {}, Lp = ((D0.pend || {})[TB_MODO] || []).filter(function(x){ return x.p === arg; }), La = (D0.atr || []).filter(function(x){ return x.p === arg; });
+    h = '<div class="tbg4">' + tbKpi('Cobranza ' + per, tbFmtPct(tbPct(q.cobrado, q.exigible)), m(q.cobrado) + ' de ' + m(q.exigible), tbColor(tbPct(q.cobrado, q.exigible), 90)) + tbKpi('Saldo vencido', m(o.vencido), o.atrasos + ' créditos') + '</div>' +
+      tbPanel('Cuotas ' + per + ' sin cubrir', cPend(Lp)) + tbPanel('Créditos con atraso', cAtr(La)); arg = tit(arg); }
+  abrirPanel('<div class="w tbw"><button class="back" onclick="history.back()">← Volver al tablero</button><div class="tbti" style="margin:4px 0 10px;">' + (cual === 'prom' ? esc(arg) : 'Tablero de cobranza') + '</div>' + h + '<p class="tbn">Toca un crédito para ver su ficha.</p></div>'); }
 function vTablero(fresco){
   if (!(sup() || adm())) { ir('hoy'); return; }
   var h = '<div class="w tbw">';
@@ -692,10 +718,10 @@ function vTablero(fresco){
   // indicadores
   var dIm = im && im0 && im.imor !== null && im0.imor !== null ? Math.round((im.imor - im0.imor) * 10) / 10 : null;
   h += '<div class="tbg4">' +
-    tbKpi('Cobranza ' + (sem ? 'de la semana' : 'del mes'), tbFmtPct(pc), m(P.cobrado) + ' de ' + m(P.exigible), tbColor(pc, 90)) +
-    tbKpi('Saldo vencido', m(X.vencido), X.atrasos + ' crédito' + (X.atrasos === 1 ? '' : 's') + ' con atraso') +
-    tbKpi('IMOR del mes', tbFmtPct(im ? im.imor : null), dIm === null ? '' : (dIm <= 0 ? '−' : '+') + Math.abs(dIm).toFixed(1) + ' pts vs ' + esc(im0.mes), dIm === null ? '' : (dIm <= 0 ? 'var(--ac)' : 'var(--bad)')) +
-    tbKpi('Recuperación de vencidos', m(P.recuperado), sem ? 'en la semana' : 'en el mes') +
+    tbKpi('Cobranza ' + (sem ? 'de la semana' : 'del mes'), tbFmtPct(pc), m(P.cobrado) + ' de ' + m(P.exigible), tbColor(pc, 90), false, 'tbDet(\'cob\')') +
+    tbKpi('Saldo vencido', m(X.vencido), X.atrasos + ' crédito' + (X.atrasos === 1 ? '' : 's') + ' con atraso', '', false, 'tbDet(\'venc\')') +
+    tbKpi('IMOR del mes', tbFmtPct(im ? im.imor : null), dIm === null ? '' : (dIm <= 0 ? '−' : '+') + Math.abs(dIm).toFixed(1) + ' pts vs ' + esc(im0.mes), dIm === null ? '' : (dIm <= 0 ? 'var(--ac)' : 'var(--bad)'), false, 'tbDet(\'cob\',\'mes\')') +
+    tbKpi('Recuperación de vencidos', m(P.recuperado), sem ? 'en la semana' : 'en el mes', '', false, 'tbDet(\'rec\')') +
     (A && t.cartera && !TB_PROM ? tbKpi('Cartera vigente', m(t.cartera.vigente), 'Morosidad de cartera ' + t.cartera.mora.toFixed(1) + '% · ' + t.cartera.creditos + ' créditos', '', true) : '') + '</div>';
   // metas del supervisor (solo administradores)
   if (A && !TB_PROM) { var sp = (t.personas || []).filter(function(x){ return x.supervisor; })[0], prS = sp ? sp.pr.mes : null, pcP = prS ? tbPct(prS.c, prS.c + prS.i) : null, M = t.metas;
@@ -715,11 +741,11 @@ function vTablero(fresco){
   var totV = X.rangos.reduce(function(a, r){ return a + r.vencido; }, 0);
   h += '<div class="tbg2">' + tbPanel('Morosidad por mes', svg, false, 'De lo que venció en cada mes, el porcentaje que sigue sin pagarse hoy. *Mes en curso, hasta hoy.') +
     tbPanel('Antigüedad de saldos vencidos', tbTabla([{ t: 'Días de atraso' }, { t: 'Créditos', r: 1 }, { t: 'Saldo', r: 1 }, { t: '%', r: 1 }],
-      X.rangos.map(function(r, i){ var p0 = tbPct(r.vencido, totV); return [r.rango, r.creditos, m(r.vencido), { v: tbFmtPct(p0), col: i === 3 && p0 > 40 ? 'var(--bad)' : '' }]; }).concat([[ '<b>Total</b>', '<b>' + X.atrasos + '</b>', '<b>' + m(totV) + '</b>', '' ]])), false, 'Sin los créditos en demanda.') + '</div>';
+      X.rangos.map(function(r, i){ var p0 = tbPct(r.vencido, totV); return { f: [r.rango + ' ›', r.creditos, m(r.vencido), { v: tbFmtPct(p0), col: i === 3 && p0 > 40 ? 'var(--bad)' : '' }], oc: r.creditos ? 'tbDet(\'venc\',' + i + ')' : '' }; }).concat([{ f: [ '<b>Total ›</b>', '<b>' + X.atrasos + '</b>', '<b>' + m(totV) + '</b>', '' ], oc: 'tbDet(\'venc\')' }])), false, 'Sin los créditos en demanda. Toca un renglón para ver los créditos.') + '</div>';
   // desempeño por promotor
   var filasP = proms.filter(function(nm){ return !TB_PROM || nm === TB_PROM; }).map(function(nm){ var o = t.pr[nm], q = o[TB_MODO], p0 = tbPct(q.cobrado, q.exigible), pr0 = o.promesas[per];
     var f = [esc(tit(nm)), { v: tbFmtPct(p0), col: tbColor(p0, 90) }, m(q.cobrado), m(o.vencido), o.atrasos];
-    if (A) f.push(o.mensajes[per], pr0.c + ' / ' + (pr0.c + pr0.i)); return { p: p0 === null ? -1 : p0, f: f }; }).sort(function(a, b){ return b.p - a.p; }).map(function(x){ return x.f; });
+    if (A) f.push(o.mensajes[per], pr0.c + ' / ' + (pr0.c + pr0.i)); f[0] += ' ›'; return { p: p0 === null ? -1 : p0, f: f, oc: 'tbDet(\'prom\',\'' + esc(nm).replace(/'/g, '') + '\')' }; }).sort(function(a, b){ return b.p - a.p; }).map(function(x){ return { f: x.f, oc: x.oc }; });
   var cabP = [{ t: 'Promotor' }, { t: 'Cobranza', r: 1 }, { t: 'Cobrado', r: 1 }, { t: 'Vencido hoy', r: 1 }, { t: 'Atrasos', r: 1 }].concat(A ? [{ t: 'Mensajes', r: 1 }, { t: 'Promesas cumplidas', r: 1 }] : []);
   var gest;
   if (A) gest = tbPanel('Gestión de cobranza por persona', tbTabla([{ t: 'Persona' }, { t: 'Recordatorios', r: 1 }, { t: 'Mensajes de atraso', r: 1 }, { t: 'Promesas', r: 1 }, { t: 'Cumplidas', r: 1 }],
@@ -730,7 +756,7 @@ function vTablero(fresco){
   // promesas
   var LP = t.promesas.filter(function(x){ return !TB_PROM || x.promotor === TB_PROM; });
   h += tbPanel('Promesas de pago', tbTabla([{ t: 'Crédito' }, { t: 'Acreditado' }, { t: 'Promotor' }, { t: 'Prometido', r: 1 }, { t: 'Fecha' }, { t: 'Pagado', r: 1 }, { t: 'Estado' }].concat(A ? [{ t: 'Registró' }] : []),
-    LP.map(function(x){ var f = [esc(x.idCred), esc(corto(tit(x.nombre))), esc(tit(x.promotor || '—')), m(x.monto), esc(x.fecha.slice(0, 5)), m(x.pagado), tbEtq(x.estado)]; if (A) f.push(esc(corto(tit(x.quien || '')))); return f; })), false,
+    LP.map(function(x){ var f = [esc(x.idCred), esc(corto(tit(x.nombre))), esc(tit(x.promotor || '—')), m(x.monto), esc(x.fecha.slice(0, 5)), m(x.pagado), tbEtq(x.estado)]; if (A) f.push(esc(corto(tit(x.quien || '')))); return { f: f, oc: 'tbIr(\'' + esc(x.idCred) + '\')' }; })), false,
     'Cumplida: pagó al menos el 90% de lo prometido a más tardar en la fecha. Las promesas se registran en Cobrar, en los créditos con atraso.');
   h += '<p class="tbn">Cobranza: lo pagado de las cuotas que vencían en el periodo, hasta hoy, sin créditos en demanda. Los datos se guardan 5 minutos; "Actualizar" trae los del momento.</p></div>';
   $('app').innerHTML = h;
