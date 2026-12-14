@@ -1503,8 +1503,11 @@ function movGuardar(){ var v = MV, t = v.tipo, p = { fecha: v.fecha, tipo: t, mo
 
 // ---------- REPORTE DE UN CRÉDITO ----------
 var RQ = '';
-function vReportes(){ $('app').innerHTML = '<div class="w">' + cabeza('Reporte de un crédito') + '<input class="bus" placeholder="Buscar crédito, nombre o integrante" value="' + esc(RQ) + '" oninput="RQ=this.value;listaRep()"><div id="lr"></div></div>'; listaRep(); }
-function listaRep(){ var L = buscaCreds(D.creditos, RQ).sort(function(a, b){ return b.id.localeCompare(a.id); }); $('lr').innerHTML = L.length ? L.slice(0, 40).map(function(c){ return filaCred(c, c.vencido > 0 ? 'venc' : 'debe', 'repAbrir'); }).join('') : '<div class="vacio">No hay créditos con eso.</div>'; }
+function vReportes(){ $('app').innerHTML = '<div class="w">' + cabeza('Reporte de un crédito') + '<input class="bus" placeholder="Buscar crédito, nombre o integrante" value="' + esc(RQ) + '" oninput="RQ=this.value;listaRep()"><div class="seg3" id="rt"></div><div id="lr"></div></div>'; listaRep(); }
+var RT = '';   // 14/12/2026: filtro por tipo en Reporte
+function listaRep(){ var L0 = buscaCreds(D.creditos, RQ), L = (RT ? L0.filter(function(c){ return tipoK(c) === RT; }) : L0).sort(function(a, b){ return b.id.localeCompare(a.id); });
+  $('rt').innerHTML = [['','Todos'],['G','Grupales'],['C','Ind. compuesto'],['S','Ind. simple']].map(function(t){ var n = t[0] ? L0.filter(function(c){ return tipoK(c) === t[0]; }).length : L0.length; return '<button class="' + (RT === t[0] ? 'on' : '') + '" onclick="RT=\'' + t[0] + '\';listaRep()">' + t[1] + ' ' + n + '</button>'; }).join('');
+  $('lr').innerHTML = L.length ? L.slice(0, 60).map(function(c){ return filaCred(c, c.vencido > 0 ? 'venc' : 'debe', 'repAbrir'); }).join('') + (L.length > 60 ? '<p class="mini">… y ' + (L.length - 60) + ' más: búscalo por nombre o número.</p>' : '') : '<div class="vacio">No hay créditos con eso.</div>'; }
 function repAbrir(id){ abrirPanel('<div class="w"><button class="back" onclick="history.back()">← Volver</button>' + cargando('Armando el reporte de ' + id + '…') + '</div>');
   leer('appReporte', [id], function(d){ repPintar(d); }, function(e){ abrirPanel('<div class="w"><button class="back" onclick="history.back()">← Volver</button><div class="aviso r">' + esc(e.message) + '</div></div>'); }); }
 function repPintar(d){ abrirPanel('<div class="w"><button class="back" onclick="history.back()">← Volver</button>' + repCuerpo(d) + '</div>'); }
