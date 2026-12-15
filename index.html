@@ -150,7 +150,7 @@
 <div id="modal" class="modal"></div>
 <div id="modal2" class="modal" style="z-index:60;"></div>
 <script>
-var TOKEN = '', D = null, R = null, TAB = (location.hash === '#tablero' ? 'tablero' : 'hoy'), FILTRO = '', SEGC = 'todos', SEGM = 'rec', SEGT = 'G', SEGP = 'reg', CX = null, DL = null;
+var TOKEN = '', D = null, R = null, TAB = (/^#(tablero|pagos|vencidos)$/.test(location.hash) ? 'tablero' : 'hoy'), LIGA = (/^#(pagos|vencidos)$/.test(location.hash) ? location.hash.slice(1) : ''), FILTRO = '', SEGC = 'todos', SEGM = 'rec', SEGT = 'G', SEGP = 'reg', CX = null, DL = null;
 function $(i){ return document.getElementById(i); }
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]; }); }
 function m(n){ var r = Math.round(Number(n) || 0); return (r < 0 ? '-$' : '$') + Math.abs(r).toLocaleString('es-MX'); }
@@ -209,7 +209,7 @@ function pantallaLogin(err){
 }
 function entrar(){ var c = $('cl').value.trim(); if (!c) return; var rec = $('rec').checked;
   $('app').innerHTML = cargando('Revisando…');
-  api({ accion: 'entrar', clave: c }, function(r){ TOKEN = r.token; D = null; R = null; CX = null; DL = null; TAB = location.hash === '#tablero' ? 'tablero' : 'hoy'; guardarLocal('ic_app_datos', ''); guardarLocal('ic_app_res', ''); if (rec) guardarLocal('ic_app_token', TOKEN); cargar(); }, function(e){ pantallaLogin(e.message || String(e)); }); }
+  api({ accion: 'entrar', clave: c }, function(r){ TOKEN = r.token; D = null; R = null; CX = null; DL = null; TAB = /^#(tablero|pagos|vencidos)$/.test(location.hash) ? 'tablero' : 'hoy'; guardarLocal('ic_app_datos', ''); guardarLocal('ic_app_res', ''); if (rec) guardarLocal('ic_app_token', TOKEN); cargar(); }, function(e){ pantallaLogin(e.message || String(e)); }); }
 function salir(){ if (TOKEN) api({ accion: 'salir', token: TOKEN }, function(){}, function(){}); TOKEN = ''; D = null; R = null; CX = null; DL = null; guardarLocal('ic_app_token', ''); guardarLocal('ic_app_datos', ''); guardarLocal('ic_app_res', ''); cerrarPanel(); menu(false); pantallaLogin(); }
 // v1.3: abre al instante con lo último guardado y actualiza por detrás
 function cargar(){
@@ -694,6 +694,15 @@ function tbDet(cual, arg){ var t = TB, D0 = t.det || {}, sem = TB_MODO === 'sema
     h = tbPanel('Cuotas ' + per + ' sin cubrir · ' + L.length + ' crédito' + (L.length === 1 ? '' : 's'), cPend(L), false, 'Cuotas que vencían ' + (sem ? 'desde el lunes' : 'desde el día 1') + ' hasta hoy y no se han pagado completas. Es lo que falta para llegar al 100% de cobranza.'); }
   if (cual === 'venc') { L = tbFil(D0.atr || []); if (arg !== undefined) L = L.filter(function(x){ return x.r === arg; });
     h = tbPanel('Saldo vencido' + (arg !== undefined ? ' · ' + ['1 a 7', '8 a 15', '16 a 30', 'más de 30'][arg] + ' días' : '') + ' · ' + L.length + ' crédito' + (L.length === 1 ? '' : 's'), cAtr(L), false, 'Todo lo vencido de cada crédito hasta hoy. Sin los créditos en demanda.'); }
+  // 14/12/2026: liga directa #pagos — todos los pagos recibidos en el periodo
+  if (cual === 'pag') { if (arg) TB_MODO = arg; sem = TB_MODO === 'semana'; per = sem ? 'de la semana' : 'del mes';
+    L = tbFil((D0.pag || {})[TB_MODO] || []).slice().sort(function(a, b){ return b.f.split('/').reverse().join('').localeCompare(a.f.split('/').reverse().join('')) || b.m - a.m; }); tot = L.reduce(function(a, x){ return a + x.m; }, 0);
+    var bt = function(k, tx){ return '<button class="btn ' + (TB_MODO === k ? 'bp' : 'bs') + '" style="margin:0;padding:7px 14px;width:auto;" onclick="tbDet(\'pag\',\'' + k + '\')">' + tx + '</button>'; };
+    h = '<div style="display:flex;gap:6px;margin:0 0 10px;">' + bt('semana', 'Semana') + bt('mes', 'Mes') + '</div>' +
+      '<div class="tbg4">' + tbKpi('Pagos recibidos ' + per, m(tot), L.length + ' pago' + (L.length === 1 ? '' : 's') + (TB_PROM ? ' · ' + esc(tit(TB_PROM)) : '')) + '</div>' +
+      tbPanel('Pagos recibidos ' + per, tbTabla([{ t: 'Fecha' }, { t: 'Crédito' }, { t: 'Acreditado' }, { t: 'Promotor' }, { t: 'Tipo' }, { t: 'Monto', r: 1 }],
+        L.map(function(x){ return fila(x, [esc(x.f.slice(0, 5)), esc(x.id) + (x.liq ? ' <span class="tbe">liquidado</span>' : ''), esc(corto(tit(x.n))), esc(tit(x.p)), esc(x.t), m(x.m)]); })
+        .concat(L.length ? [['<b>Total</b>', '', '', '', '', '<b>' + m(tot) + '</b>']] : [])), false, 'Todo lo que pagaron los clientes en el periodo: cuotas, atrasos, liquidaciones y moratorios (sin renovaciones ni consolidaciones).'); }
   if (cual === 'rec') { L = tbFil((D0.rec || {})[TB_MODO] || []); tot = L.reduce(function(a, x){ return a + x.m; }, 0);
     h = tbPanel('Recuperación ' + per + ' · ' + m(tot), tbTabla([{ t: 'Pagó' }, { t: 'Crédito' }, { t: 'Acreditado' }, { t: 'Promotor' }, { t: 'Vencía' }, { t: 'Días tarde', r: 1 }, { t: 'Monto', r: 1 }],
       L.map(function(x){ return fila(x, [esc(x.f.slice(0, 5)), esc(x.id), esc(corto(tit(x.n))), esc(tit(x.p)), esc(x.fv), x.d, m(x.m)]); })), false, 'Pagos que llegaron más de 1 día después de que venció su cuota (sin renovaciones ni consolidaciones).'); }
@@ -712,7 +721,7 @@ function vTablero(fresco){
   if (!(sup() || adm())) { ir('hoy'); return; }
   var h = '<div class="w tbw">';
   if (!TB || fresco) { $('app').innerHTML = h + cabeza('Tablero de cobranza') + '<div class="vacio">Cargando el tablero…</div></div>';
-    leer('appTablero', [!!fresco], function(r){ TB = r; if (!TB.pr[TB_PROM]) TB_PROM = ''; if (TAB === 'tablero') vTablero(); }, function(e){ if (TAB === 'tablero') $('app').innerHTML = h + cabeza('Tablero de cobranza') + '<div class="vacio">' + esc(e.message) + '</div></div>'; });
+    leer('appTablero', [!!fresco], function(r){ TB = r; if (!TB.pr[TB_PROM]) TB_PROM = ''; if (TAB === 'tablero') { vTablero(); if (LIGA && TB.det) { var l = LIGA; LIGA = ''; tbDet(l === 'pagos' ? 'pag' : 'venc'); } } }, function(e){ if (TAB === 'tablero') $('app').innerHTML = h + cabeza('Tablero de cobranza') + '<div class="vacio">' + esc(e.message) + '</div></div>'; });
     return; }
   var t = TB, A = t.admin, X = t.pr[TB_PROM] || t.pr[''], P = X[TB_MODO], sem = TB_MODO === 'semana', per = sem ? 'sem' : 'mes';
   var pc = tbPct(P.cobrado, P.exigible), im = X.imor[X.imor.length - 1], im0 = X.imor[X.imor.length - 2];
