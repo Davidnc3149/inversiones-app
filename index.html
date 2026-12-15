@@ -237,7 +237,7 @@ function ir(t, sub){ TAB = t; if (sub) { if (t === 'pagos') SEGP = sub; } menu(f
 function menuItems(){
   var nD = D ? D.creditos.filter(function(c){ return c.porDispersar; }).length : 0, nA = D && D.mensajes ? (D.mensajes.atrasos || []).length : 0;
   var it = function(t, ic, txt, sub, b){ var on = TAB === t && (!sub || (t === 'pagos' && SEGP === sub)); return '<button class="di' + (on ? ' on' : '') + '" onclick="ir(\'' + t + '\'' + (sub ? ',\'' + sub + '\'' : '') + ')">' + ic + ' ' + txt + (b ? '<small>' + b + '</small>' : '') + '</button>'; };
-  if (!adm()) return '<div class="dg">Inicio</div>' + (sup() ? it('hoy', '📋', 'Estatus de la cartera') : it('hoy', '☀️', 'Mi día')) + '<div class="dg">Créditos</div>' + it('creditos', '👥', sup() ? 'Cartera' : 'Mis créditos') + '<div class="dg">Cobranza</div>' + it('cobrar', '💬', 'Mensajes del día', '', nA) + it('prom', '📋', sup() ? 'Cobranza por promotor' : 'Mi cobranza') + (sup() ? it('tablero', '📊', 'Tablero de cobranza') : '') + '<div class="dg">Reportes</div>' + it('reportes', '📄', 'Reporte de un crédito');
+  if (!adm()) return '<div class="dg">Inicio</div>' + (sup() ? it('hoy', '📋', 'Estatus de la cartera') : it('hoy', '☀️', 'Mi día')) + '<div class="dg">Créditos</div>' + it('creditos', '👥', sup() ? 'Cartera' : 'Mis créditos') + '<div class="dg">Cobranza</div>' + it('cobrar', '💬', 'Mensajes del día', '', nA) + it('prom', '📋', sup() ? 'Cobranza por promotor' : 'Mi cobranza') + (sup() ? it('tablero', '📊', 'Tablero de cobranza') + '<button class="di" onclick="irLiga(\'pagos\')">💵 Pagos recibidos</button><button class="di" onclick="irLiga(\'vencidos\')">⏰ Pagos vencidos</button>' : '') + '<div class="dg">Reportes</div>' + it('reportes', '📄', 'Reporte de un crédito');
   return '<div class="dg">Inicio</div>' + it('hoy', '☀️', 'Resumen del día') + it('tablero', '📊', 'Tablero de cobranza') +
     '<div class="dg">Créditos</div>' + it('creditos', '👥', 'Cartera') + it('revisar', '🔎', 'Revisar personas') + it('nuevo', '➕', 'Nuevo crédito') + it('modificar', '✏️', 'Modificar crédito') + it('dispersar', '💸', 'Dispersar', '', nD) +
     '<div class="dg">Pagos</div>' + it('pagos', '💵', 'Registrar pago', 'reg') + it('pagos', '↩️', 'Modificar / anular pago', 'corr') +
@@ -717,6 +717,8 @@ function tbDet(cual, arg){ var t = TB, D0 = t.det || {}, sem = TB_MODO === 'sema
         Lg.map(function(x){ return fila(x, [esc(x.f.slice(0, 5)), esc(x.id) + liq(x), esc(corto(tit(x.n))), esc(x.t), m(x.m)]); })), false, 'Todo lo que pagaron sus clientes en el periodo: cuotas del periodo, atrasos de meses anteriores, liquidaciones y moratorios.') +
       tbPanel('Créditos con atraso hoy', cAtr(La)); arg = tit(arg); }
   abrirPanel('<div class="w tbw"><button class="back" onclick="history.back()">← Volver al tablero</button><div class="tbti" style="margin:4px 0 10px;">' + (cual === 'prom' ? esc(arg) : 'Tablero de cobranza') + '</div>' + h + '<p class="tbn">Toca un crédito para ver su ficha.</p></div>'); }
+// 14/12/2026: "Pagos recibidos" y "Pagos vencidos" dentro de la app (sin ligas aparte)
+function irLiga(l){ if (TB && TB.det) { ir('tablero'); setTimeout(function(){ tbDet(l === 'pagos' ? 'pag' : 'venc'); }, 350); } else { LIGA = l; ir('tablero'); } }
 function vTablero(fresco){
   if (!(sup() || adm())) { ir('hoy'); return; }
   var h = '<div class="w tbw">';
@@ -739,6 +741,7 @@ function vTablero(fresco){
     tbKpi('IMOR del mes', tbFmtPct(im ? im.imor : null), dIm === null ? '' : (dIm <= 0 ? '−' : '+') + Math.abs(dIm).toFixed(1) + ' pts vs ' + esc(im0.mes), dIm === null ? '' : (dIm <= 0 ? 'var(--ac)' : 'var(--bad)'), false, 'tbDet(\'cob\',\'mes\')') +
     tbKpi('Recuperación de vencidos', m(P.recuperado), sem ? 'en la semana' : 'en el mes', '', false, 'tbDet(\'rec\')') +
     (A && t.cartera && !TB_PROM ? tbKpi('Cartera vigente', m(t.cartera.vigente), 'Morosidad de cartera ' + t.cartera.mora.toFixed(1) + '% · ' + t.cartera.creditos + ' créditos', '', true) : '') + '</div>';
+  h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px;"><button class="btn bs" style="margin:0;width:auto;padding:9px 16px;" onclick="tbDet(\'pag\')">💵 Pagos recibidos ›</button><button class="btn bs" style="margin:0;width:auto;padding:9px 16px;" onclick="tbDet(\'venc\')">⏰ Pagos vencidos ›</button></div>';
   // metas del supervisor (solo administradores)
   if (A && !TB_PROM) { var sp = (t.personas || []).filter(function(x){ return x.supervisor; })[0], prS = sp ? sp.pr.mes : null, pcP = prS ? tbPct(prS.c, prS.c + prS.i) : null, M = t.metas;
     h += tbPanel('Cumplimiento de metas del supervisor' + (sp ? ' · ' + esc(tit(sp.nombre)) : '') + (t.diaSupervisor ? ' · día ' + t.diaSupervisor + ' de ' + M.dias : ''),
