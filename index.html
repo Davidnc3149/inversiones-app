@@ -737,12 +737,62 @@ function dBarras(items, alto){ var mx = Math.max.apply(null, items.map(function(
 function dTipo(k){ return k === 'G' ? 'Grupal' : (k === 'S' ? 'Ind. simple' : (k === 'C' ? 'Ind. compuesto' : '—')); }
 function dProms(L, f){ var o = {}; L.forEach(function(x){ o[f(x)] = 1; }); return [['', 'Todos']].concat(Object.keys(o).sort().map(function(p){ return [p, tit(p)]; })); }
 
+// ===== 17/12/2026: DESCARGAR EN EXCEL (.xlsx real, sin librerías externas) =====
+var XL = {};
+function xlEsc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, ''); }
+function xlCol(i){ var s = ''; i++; while (i) { var r = (i - 1) % 26; s = String.fromCharCode(65 + r) + s; i = Math.floor((i - 1) / 26); } return s; }
+function xlCrc(b){ var t = xlCrc.t; if (!t) { t = xlCrc.t = []; for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } }
+  var c = 0xFFFFFFFF; for (var i = 0; i < b.length; i++) c = t[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function xlZip(F){ var enc = new TextEncoder(), partes = [], cen = [], off = 0;
+  var u16 = function(v){ return [v & 255, (v >>> 8) & 255]; }, u32 = function(v){ return [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255]; };
+  F.forEach(function(f){ var nm = enc.encode(f[0]), d = enc.encode(f[1]), crc = xlCrc(d);
+    var com = [].concat(u16(20), u16(0x0800), u16(0), u16(0), u16(0x21), u32(crc), u32(d.length), u32(d.length), u16(nm.length), u16(0));
+    var lh = new Uint8Array([0x50, 0x4b, 3, 4].concat(com)); partes.push(lh, nm, d);
+    cen.push(new Uint8Array([0x50, 0x4b, 1, 2].concat(u16(20), com, u16(0), u16(0), u16(0), u32(0), u32(off))), nm);
+    off += lh.length + nm.length + d.length; });
+  var cs = cen.reduce(function(t, x){ return t + x.length; }, 0);
+  return new Blob(partes.concat(cen, [new Uint8Array([0x50, 0x4b, 5, 6, 0, 0, 0, 0].concat(u16(F.length), u16(F.length), u32(cs), u32(off), u16(0)))]), { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }); }
+// cols: [{ t: 'Título', w: ancho, n: 1 si es dinero }]; filas: arreglos; tot: fila de totales (opcional)
+function xlLibro(hoja, cols, filas, tot){
+  var fila = function(r, vals, neg){ return '<row r="' + r + '">' + vals.map(function(v, i){ var ref = xlCol(i) + r, c = cols[i] || {};
+      if (v === '' || v == null) return '';
+      if (typeof v === 'number' && isFinite(v)) return '<c r="' + ref + '" s="' + (c.n ? (neg ? 3 : 2) : (neg ? 1 : 0)) + '"><v>' + (c.n ? Math.round(v * 100) / 100 : v) + '</v></c>';
+      return '<c r="' + ref + '" t="inlineStr"' + (neg ? ' s="1"' : '') + '><is><t xml:space="preserve">' + xlEsc(v) + '</t></is></c>'; }).join('') + '</row>'; };
+  var n = filas.length, rango = 'A1:' + xlCol(cols.length - 1) + (n + 1), hn = String(hoja).replace(/[\\\/\?\*\[\]:']/g, ' ').slice(0, 31), X = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>', NS = 'http://schemas.openxmlformats.org';
+  var sh = X + '<worksheet xmlns="' + NS + '/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>' +
+    cols.map(function(c, i){ return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + (c.w || 14) + '" customWidth="1"/>'; }).join('') + '</cols><sheetData>' +
+    fila(1, cols.map(function(c){ return c.t; }), true) + filas.map(function(f, i){ return fila(i + 2, f); }).join('') + (tot && n ? fila(n + 2, tot, true) : '') + '</sheetData>' + (n ? '<autoFilter ref="' + rango + '"/>' : '') + '</worksheet>';
+  var st = X + '<styleSheet xmlns="' + NS + '/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="&quot;$&quot;#,##0.00"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>' +
+    '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+    '<cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="164" fontId="1" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+  return xlZip([
+    ['[Content_Types].xml', X + '<Types xmlns="' + NS + '/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
+    ['_rels/.rels', X + '<Relationships xmlns="' + NS + '/package/2006/relationships"><Relationship Id="rId1" Type="' + NS + '/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+    ['xl/workbook.xml', X + '<workbook xmlns="' + NS + '/spreadsheetml/2006/main" xmlns:r="' + NS + '/officeDocument/2006/relationships"><sheets><sheet name="' + xlEsc(hn) + '" sheetId="1" r:id="rId1"/></sheets>' + (n ? '<definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">\'' + xlEsc(hn) + '\'!' + rango.replace(/([A-Z]+)(\d+)/g, '$$$1$$$2') + '</definedName></definedNames>' : '') + '</workbook>'],
+    ['xl/_rels/workbook.xml.rels', X + '<Relationships xmlns="' + NS + '/package/2006/relationships"><Relationship Id="rId1" Type="' + NS + '/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="' + NS + '/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+    ['xl/worksheets/sheet1.xml', sh], ['xl/styles.xml', st]]); }
+function xlBajar(nombre, hoja, cols, filas, tot){
+  try { var b = xlLibro(hoja, cols, filas, tot), a = document.createElement('a'), d = new Date();
+    a.href = URL.createObjectURL(b); a.download = nombre + ' ' + ('0' + d.getDate()).slice(-2) + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + d.getFullYear() + '.xlsx';
+    document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+  } catch (e) { alert('No se pudo generar el Excel: ' + (e && e.message || e)); } }
+function xlBtn(fn){ return '<button style="border:1px solid #1d7a5f;background:#1d7a5f;color:#fff;border-radius:10px;height:36px;padding:0 14px;font-size:13px;font-weight:700;cursor:pointer;" onclick="' + fn + '">⬇️ Descargar Excel</button>'; }
+function xlPagos(){ var L = XL.p || [];
+  xlBajar('Pagos' + (XL.pt ? ' ' + XL.pt : ''), 'Pagos', [{ t: 'Fecha', w: 12 }, { t: 'Crédito', w: 10 }, { t: 'Titular', w: 36 }, { t: 'Tipo', w: 16 }, { t: 'Aplicación', w: 14 }, { t: 'Promotor', w: 34 }, { t: 'Capital', w: 13, n: 1 }, { t: 'Interés', w: 13, n: 1 }, { t: 'Monto', w: 13, n: 1 }, { t: 'Liquidado', w: 10 }],
+    L.map(function(x){ return [d8(x[0]), x[1], tit(x[2]), dTipo(x[4]), x[5] && x[5] !== 'vencimiento' ? x[5] : '', tit(x[3]), x[6], x[7], x[8], x[9] ? 'Sí' : '']; }),
+    ['Total', '', '', '', '', '', L.reduce(function(t, x){ return t + x[6]; }, 0), L.reduce(function(t, x){ return t + x[7]; }, 0), L.reduce(function(t, x){ return t + x[8]; }, 0), '']); }
+function xlVenc(){ var L = XL.v || [], cp = function(x){ return Math.min(x.v, x.cap || 0); };
+  xlBajar('Pagos vencidos', 'Pagos vencidos', [{ t: 'Vencido desde', w: 13 }, { t: 'Crédito', w: 10 }, { t: 'Titular', w: 36 }, { t: 'Tipo', w: 16 }, { t: 'Promotor', w: 34 }, { t: 'Días de atraso', w: 9 }, { t: 'Capital', w: 13, n: 1 }, { t: 'Interés', w: 13, n: 1 }, { t: 'Vencido', w: 13, n: 1 }, { t: 'Incluye de hoy', w: 13, n: 1 }],
+    L.map(function(x){ return [x.de || 'Hoy', x.id, tit(x.n), dTipo(x.k), tit(x.p), x.d || 0, cp(x), x.v - cp(x), x.v, x.hoy || 0]; }),
+    ['Total', '', '', '', '', '', L.reduce(function(t, x){ return t + cp(x); }, 0), L.reduce(function(t, x){ return t + x.v - cp(x); }, 0), L.reduce(function(t, x){ return t + x.v; }, 0), L.reduce(function(t, x){ return t + (x.hoy || 0); }, 0)]); }
+
 function vPagosD(){ if (!dTB(vPagosD)) return; var A = TB.det.pagos, hoy = new Date(), H = n8d(hoy), lun = new Date(hoy); lun.setDate(hoy.getDate() - ((hoy.getDay() + 6) % 7));
   var R = { hoy: [H, H, 'Hoy'], semana: [n8d(lun), H, 'Esta semana'], mes: [n8d(new Date(hoy.getFullYear(), hoy.getMonth(), 1)), H, 'Este mes'], ant: [n8d(new Date(hoy.getFullYear(), hoy.getMonth() - 1, 1)), n8d(new Date(hoy.getFullYear(), hoy.getMonth(), 0)), 'Mes anterior'] }, r = R[PD.per];
   var q = norm(PD.q).trim(), Lr = A.filter(function(x){ return x[0] >= r[0] && x[0] <= r[1]; });
   if (PD.prom && !Lr.some(function(x){ return x[3] === PD.prom; })) PD.prom = '';   // el promotor elegido no tiene pagos en este periodo
   var L = Lr.filter(function(x){ return (!PD.tipo || x[4] === PD.tipo || (PD.tipo === 'I' && x[4] !== 'G')) && (!PD.prom || x[3] === PD.prom) && (!q || norm(x[2]).indexOf(q) >= 0 || String(x[1]).indexOf(PD.q.toUpperCase()) >= 0); })
     .sort(function(a, b){ return b[0] - a[0] || b[8] - a[8]; });
+  XL.p = L; XL.pt = r[2].toLowerCase();
   var s = function(i){ return L.reduce(function(t, x){ return t + x[i]; }, 0); }, tot = s(8), cap = s(6), itr = s(7), nc = {}; L.forEach(function(x){ nc[x[1]] = 1; });
   var h = '<div class="w tbw">' + cabeza('Pagos') + '<p class="mini" style="margin:-4px 0 12px;">¿Qué se cobró? Todo lo que pagaron los clientes en el periodo (sin renovaciones ni consolidaciones). Toca un pago para ver la ficha del crédito.</p>' +
     '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px;">' + ['hoy', 'semana', 'mes', 'ant'].map(function(k){ var n = A.filter(function(x){ return x[0] >= R[k][0] && x[0] <= R[k][1]; }); return dBtn(PD.per === k, R[k][2], 'PD.per=\'' + k + '\';vPagosD()', m(n.reduce(function(t, x){ return t + x[8]; }, 0))); }).join('') + '</div>' +
@@ -750,7 +800,7 @@ function vPagosD(){ if (!dTB(vPagosD)) return; var A = TB.det.pagos, hoy = new D
       dLab('Modalidad', dSel('pdT', PD.tipo, [['', 'Todas'], ['G', 'Grupales'], ['I', 'Individuales (todos)'], ['S', 'Individuales simples'], ['C', 'Individuales compuestos']], 'PD.tipo=this.value;vPagosD()')) +
       dLab('Promotor', dSel('pdP', PD.prom, dProms(Lr, function(x){ return x[3]; }), 'PD.prom=this.value;vPagosD()')) +
       '<div style="flex:1;min-width:180px;">' + dLab('Buscar', '<input class="bus" id="pdQ" style="margin:0;height:36px;" placeholder="Nombre o CR-0000" value="' + esc(PD.q) + '" oninput="PD.q=this.value;pintar()">') + '</div>' +
-      (PD.tipo || PD.prom || PD.q ? '<button class="cbv" onclick="PD.tipo=\'\';PD.prom=\'\';PD.q=\'\';vPagosD()">Quitar filtros</button>' : '') + '</div>' +
+      xlBtn('xlPagos()') + (PD.tipo || PD.prom || PD.q ? '<button class="cbv" onclick="PD.tipo=\'\';PD.prom=\'\';PD.q=\'\';vPagosD()">Quitar filtros</button>' : '') + '</div>' +
     '<div class="tbg4">' + tbKpi('Cobrado (' + r[2].toLowerCase() + ')', m(tot), L.length + ' pago' + (L.length === 1 ? '' : 's') + ' · ' + Object.keys(nc).length + ' crédito' + (Object.keys(nc).length === 1 ? '' : 's'), 'var(--ac)') +
       tbKpi('Capital', m(cap), tot ? Math.round(cap / tot * 100) + '% de lo cobrado' : '') + tbKpi('Interés', m(itr), tot ? Math.round(itr / tot * 100) + '% de lo cobrado (incluye moratorio)' : '') +
       tbKpi('Promedio por pago', m(L.length ? tot / L.length : 0), r[0] === r[1] ? d8(r[0]).slice(0, 5) : d8(r[0]).slice(0, 5) + ' al ' + d8(r[1]).slice(0, 5)) + '</div>';
@@ -773,6 +823,7 @@ function vVencD(){ if (!dTB(vVencD)) return; var B0 = VD.dem === 'D' ? (TB.det.d
   var LA = LB.filter(function(x){ return enB(x, bk); }), L = LA.filter(function(x){ return !VD.prom || x.p === VD.prom; });
   var sv = function(X){ return X.reduce(function(t, x){ return t + x.v; }, 0); }, sc = function(X){ return X.reduce(function(t, x){ return t + cap(x); }, 0); };
   L = L.slice().sort(VD.ord === 'v' ? function(a, b){ return b.v - a.v; } : (VD.ord === 'p' ? function(a, b){ return a.p.localeCompare(b.p) || b.d - a.d; } : (VD.ord === 'n' ? function(a, b){ return a.n.localeCompare(b.n); } : function(a, b){ return b.d - a.d || b.v - a.v; })));
+  XL.v = L;
   var col = function(d){ return d <= 7 ? '#e3b23c' : (d <= 30 ? '#e07b29' : (d <= 60 ? '#c0392b' : (d <= 90 ? '#7b4b2a' : '#222'))); };
   var HOY = LB.filter(function(x){ return x.hoy > 0.5; }), R30 = LB.filter(function(x){ return x.d >= 1 && x.d <= 30; }), M30 = LB.filter(function(x){ return x.d > 30; }), GP = {}; LA.forEach(function(x){ (GP[x.p] = GP[x.p] || []).push(x); });
   var h = '<div class="w tbw">' + cabeza('Pagos vencidos') + '<p class="mini" style="margin:-4px 0 12px;">Créditos con cuotas vencidas sin pagar, al día de hoy. Montos = lo que falta de esas cuotas (primero capital, luego interés). Toca un crédito para ver su ficha.</p>' +
@@ -782,7 +833,7 @@ function vVencD(){ if (!dTB(vVencD)) return; var B0 = VD.dem === 'D' ? (TB.det.d
       dLab('Demandas', dSel('vdD', VD.dem, [['', 'Aparte'], ['T', 'Incluirlas'], ['D', 'Solo demandas']], 'VD.dem=this.value;vVencD()')) +
       dLab('Ordenar por', dSel('vdO', VD.ord, [['d', 'Días de atraso'], ['v', 'Monto vencido'], ['p', 'Promotor (agrupado)'], ['n', 'Nombre']], 'VD.ord=this.value;vVencD()')) +
       '<div style="flex:1;min-width:180px;">' + dLab('Buscar', '<input class="bus" id="vdQ" style="margin:0;height:36px;" placeholder="ID o nombre" value="' + esc(VD.q) + '" oninput="VD.q=this.value;pintar()">') + '</div>' +
-      (VD.an || VD.tipo || VD.prom || VD.q || VD.dem ? '<button class="cbv" onclick="VD.an=\'\';VD.tipo=\'\';VD.prom=\'\';VD.q=\'\';VD.dem=\'\';vVencD()">Quitar filtros</button>' : '') + '</div>' +
+      xlBtn('xlVenc()') + (VD.an || VD.tipo || VD.prom || VD.q || VD.dem ? '<button class="cbv" onclick="VD.an=\'\';VD.tipo=\'\';VD.prom=\'\';VD.q=\'\';VD.dem=\'\';vVencD()">Quitar filtros</button>' : '') + '</div>' +
     '<div class="mini" style="margin:0 0 4px;">Promotor</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px;">' + dBtn(!VD.prom, 'Todos · ' + LA.length, 'VD.prom=\'\';vVencD()', m(sv(LA))) +
       Object.keys(GP).sort(function(a, b){ return sv(GP[b]) - sv(GP[a]); }).map(function(k){ return dBtn(VD.prom === k, esc(tit(k).split(' ').slice(0, 2).join(' ')) + ' · ' + GP[k].length, 'VD.prom=\'' + esc(k).replace(/'/g, '') + '\';vVencD()', m(sv(GP[k]))); }).join('') + '</div>' +
     '<div class="tbg4">' + tbKpi('Total por cobrar (vencido + hoy)', m(sv(LB)), LB.length + ' crédito' + (LB.length === 1 ? '' : 's') + ' · capital ' + m(sc(LB)) + ' · interés ' + m(sv(LB) - sc(LB)), 'var(--bad)', false, 'VD.an=\'\';vVencD()') +
