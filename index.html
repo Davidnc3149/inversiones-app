@@ -474,7 +474,7 @@ function ficha(id){ var c = credDe(id); if (!c) return;
     (ab.length > 8 ? '<tr><td colspan="4" class="mini">… ' + (ab.length - 8) + ' cuotas más (ver el reporte)</td></tr>' : '') + (ab.length ? '' : '<tr><td colspan="4" class="mini">Sin cuotas pendientes.</td></tr>') + '</table>';
   if (c.pagos.length) h += '<h2 class="sec">Últimos pagos</h2>' + c.pagos.map(function(p){ return '<div class="dato"><span>' + esc(p.fecha.slice(0, 10)) + (p.cuota ? ' · cuota ' + p.cuota : '') + (p.cuenta ? ' · ' + esc(p.cuenta) : '') + '</span><span>' + m(p.monto) + '</span></div>'; }).join('');
   h += '<h2 class="sec">Datos</h2>' + (sup() ? '' : '<div class="dato"><span>Monto</span><span>' + m(c.monto) + '</span></div>') + '<div class="dato"><span>Frecuencia</span><span>' + esc(tit(c.frecuencia)) + ' · ' + c.plazo + ' pagos</span></div>' +
-    (c.modalidad !== 'GRUPAL' ? '<div class="dato"><span>Tasa del sistema</span><span>' + c.tasa + '%</span></div>' : '') + '<div class="dato"><span>Firma</span><span>' + esc(c.firma) + '</span></div>' + (adm() || sup() ? '<div class="dato"><span>Promotor</span><span>' + esc(c.promNom ? tit(c.promNom) : (c.promotor || '—')) + '</span></div>' : '') +
+    (c.modalidad !== 'GRUPAL' ? '<div class="dato"><span>Tasa del sistema</span><span>' + c.tasa + '%</span></div>' : '') + flatApp(c) + '<div class="dato"><span>Firma</span><span>' + esc(c.firma) + '</span></div>' + (adm() || sup() ? '<div class="dato"><span>Promotor</span><span>' + esc(c.promNom ? tit(c.promNom) : (c.promotor || '—')) + '</span></div>' : '') +
     (sup() ? '' : '<div class="dato" style="cursor:pointer;" onclick="dispVerApp(\'' + esc(c.id) + '\')"><span>💸 Cómo se dispersó</span><span style="color:var(--ac);font-weight:700;">ver ›</span></div><div id="dispApp" class="msg" style="display:none;margin-top:6px;"></div>');   // 12/12/2026: el supervisor no ve la dispersión   // 21/11/2026
   abrirPanel(h + '</div>'); }
 
@@ -1687,6 +1687,12 @@ function listaRep(){ var L0 = buscaCreds(D.creditos, RQ), L = (RT ? L0.filter(fu
 function repAbrir(id){ abrirPanel('<div class="w"><button class="back" onclick="history.back()">← Volver</button>' + cargando('Armando el reporte de ' + id + '…') + '</div>');
   leer('appReporte', [id], function(d){ repPintar(d); }, function(e){ abrirPanel('<div class="w"><button class="back" onclick="history.back()">← Volver</button><div class="aviso r">' + esc(e.message) + '</div></div>'); }); }
 function repPintar(d){ abrirPanel('<div class="w"><button class="back" onclick="history.back()">← Volver</button>' + repCuerpo(d) + '</div>'); }
+// 17/12/2026: tasa flat (la que maneja Giovanni) debajo de la tasa del sistema
+function flatApp(c){ if (c.modalidad === 'GRUPAL') return ''; var t = Number(c.tasa) || 0, M = Number(c.monto) || 0, n = Number(c.plazo) || 0, fr = String(c.frecuencia || '').toUpperCase();
+  if (/SIMPLE/i.test(c.tipo)) return t ? '<div class="dato"><span>Tasa flat (Giovanni)</span><span>' + t + '% <small class="mini">misma</small></span></div>' : '';
+  var pm = /QUINC/.test(fr) ? 2 : (/MENS/.test(fr) ? 1 : 0); if (!/COMPUESTO/i.test(c.tipo) || !t || !M || !n || !pm) return '';
+  var me = n / pm, r = t / 100, cu = Math.round(M * r / (1 - Math.pow(1 + r, -me)) / pm * 100) / 100, fl = (cu * n / M - 1) / me * 100, red = Math.abs(fl * 2 - Math.round(fl * 2)) < 0.02;
+  return '<div class="dato"><span>Tasa flat (Giovanni)</span><span><b>' + (red ? Math.round(fl * 2) / 2 : Math.round(fl * 100) / 100) + '%</b>' + (red ? '' : ' <small class="mini">equivalente</small>') + '</span></div>'; }
 function repCuerpo(d, corto0){ var c = d.credito, t = d.totales, debe = (t.vencido || 0) + (t.porVencer || 0), V = (d.cuotas || []).filter(function(q){ return q.vencida; }).length;
   var h = '<div class="big">' + esc(c.id) + ' · ' + esc(corto(c.nombre)) + '</div>' +
     '<div><span class="chip">' + esc(c.modalidad) + ' ' + esc(String(c.tipo || '').toLowerCase()) + '</span><span class="chip g">' + esc(c.plazo) + ' ' + esc(String(c.frecuencia || '').toLowerCase()) + ' · ' + esc(c.tasa) + '</span>' + (V ? '<span class="chip r">' + V + ' vencida(s)</span>' : '<span class="chip">al corriente</span>') + '</div>' +
