@@ -576,11 +576,11 @@ function vCobrar(){ var M = D.mensajes || {}, todos = SEGM === 'rec' ? (M.record
     if (c && !CB_EXP[ky]) return cbFila(x, c, ky, md);   // 14/12/2026: todos en lista; al tocar se abre la tarjeta completa
     return '<div class="cb' + (x.enviado ? ' ok' : '') + (SEGM === 'atr' ? ' at' : '') + '">' + (c ? '<button class="cbv" style="padding:0 0 6px;" onclick="CB_EXP[\'' + ky + '\']=0;var y=scrollY;vCobrar();scrollTo(0,y)">▴ Cerrar</button>' : '') + '<div class="cb1"><div class="tx"><div class="nm">' + (x.enviado ? '✓ ' : '') + esc(corto(x.nombre)) + '</div><div class="dt">' + esc(x.idCred) +
         (SEGM === 'atr' ? ' · <b style="color:var(--bad)">' + x.dias + ' día' + (x.dias === 1 ? '' : 's') + '</b>' + (x.detalle ? ' · ' + esc(x.detalle.split(':')[0]) : '') : ' · vence ' + esc(x.fecha.slice(0, 5))) +
-        (x.enviado ? ' · <span style="color:var(--ac)">enviado ' + esc(String(x.enviado)) + '</span>' : '') + (c && c.detenido ? ' · <b style="color:#5b3f9e">⚖️ en demanda</b>' : '') + '</div>' + ((adm() || sup()) && x.promotor ? '<div class="dt">👤 ' + esc(x.promotor) + '</div>' : '') + ucHtml(x.idCred) + '</div><div class="mt">' + m(x.falta) + (moOn(x) && MO_DAT[x.idCred] && MO_DAT[x.idCred].error ? '<small style="color:var(--mu);display:block;font-size:11.5px;" title="' + esc(MO_DAT[x.idCred].error) + '">sin cálculo de moratorio; el mensaje va sin extras</small>' : '') + (md && md.suma > 0.5 ? '<small style="color:var(--bad);display:block;font-size:12px;">' + [md.mora > 0.5 ? '+ ' + m(md.mora) + ' moratorio' : '', md.gastos > 0.5 ? '+ ' + m(md.gastos) + ' gastos' : ''].filter(Boolean).join('<br>') + '</small>' : '') + '</div></div>' +
+        (x.enviado ? ' · <span style="color:var(--ac)">enviado ' + esc(String(x.enviado)) + '</span>' : '') + (c && c.detenido ? ' · <b style="color:#5b3f9e">⚖️ en demanda</b>' : '') + '</div>' + ((adm() || sup()) && x.promotor ? '<div class="dt">👤 ' + esc(x.promotor) + '</div>' : '') + ucHtml(x.idCred) + segLinea(x.idCred) + '</div><div class="mt">' + m(x.falta) + (moOn(x) && MO_DAT[x.idCred] && MO_DAT[x.idCred].error ? '<small style="color:var(--mu);display:block;font-size:11.5px;" title="' + esc(MO_DAT[x.idCred].error) + '">sin cálculo de moratorio; el mensaje va sin extras</small>' : '') + (md && md.suma > 0.5 ? '<small style="color:var(--bad);display:block;font-size:12px;">' + [md.mora > 0.5 ? '+ ' + m(md.mora) + ' moratorio' : '', md.gastos > 0.5 ? '+ ' + m(md.gastos) + ' gastos' : ''].filter(Boolean).join('<br>') + '</small>' : '') + '</div></div>' +
       ctCaja(x) + moCaja(x) + '<button class="cbv" onclick="cbVer(\'' + ky + '\')">' + (ab ? 'Ocultar mensaje ▴' : 'Ver mensaje ▾') + '</button>' + (ab ? '<div class="bur" style="margin:4px 0 8px;max-height:none;overflow:visible;white-space:pre-wrap;">' + esc(tx) + '</div>' : '') +
       '<div class="cbb">' + (!moListo(x) ? '<span class="w0">calculando…</span>' : (l ? '<a class="w1" target="_blank" href="' + l + '" onclick="marcarEnviado(' + k + ')">💬 WhatsApp</a>' : '<span class="w0">sin teléfono</span>')) +
         '<button onclick="cbCopiar(' + k + ')">📋 Copiar</button>' +
-        (adm() && c && !c.porDispersar ? '<button onclick="pagoAbrir(\'' + x.idCred + '\')">💵 Ya pagó</button>' : '<button onclick="ficha(\'' + x.idCred + '\')">👁 Ver</button>') + (x.tel ? '<a href="tel:' + esc(x.tel) + '" title="Llamar">📞</a>' : '') + '</div>' + promHtml(x, ky) + '</div>'; }).join('')
+        (adm() && c && !c.porDispersar ? '<button onclick="pagoAbrir(\'' + x.idCred + '\')">💵 Ya pagó</button>' : '<button onclick="ficha(\'' + x.idCred + '\')">👁 Ver</button>') + (x.tel ? '<a href="tel:' + esc(x.tel) + '" title="Llamar">📞</a>' : '') + '</div>' + promHtml(x, ky) + segHtml(x, ky) + '</div>'; }).join('')
     : '<div class="vacio">' + (SEGM === 'rec' ? 'No hay pagos de este tipo que venzan hoy o mañana.' : 'No hay atrasos de este tipo. 🎉') + '</div>';
   $('app').innerHTML = h + '<p class="mini">Son los mismos mensajes de "Mensajes del día". WhatsApp abre el chat con el texto listo y lo marca como enviado; Copiar es para mandarlo por otro lado.</p></div>'; }
 var CB_AB = {}, CB_Q = '', CB_EXP = {};
@@ -589,7 +589,7 @@ function cbFila(x, c, ky, md){ var nI = (c.integrantes || []).filter(function(i)
   var ct = x.contrato ? (x.contrato.estado === 'TERMINA' ? ' · <span style="color:#a86a12">📄 fin de contrato</span>' : ' · <span style="color:var(--bad)">📄 contrato vencido</span>') : '';
   return '<button class="f" style="width:100%;' + (SEGM === 'atr' ? 'border-left:4px solid var(--bad);' : '') + (x.enviado ? 'opacity:.6;' : '') + '" onclick="CB_EXP[\'' + ky + '\']=1;var y=scrollY;vCobrar();scrollTo(0,y)">' +
     '<div class="av' + (SEGM === 'atr' ? ' r' : '') + '">' + esc(ini(x.nombre)) + '</div><div class="tx"><div class="nm">' + (x.enviado ? '✓ ' : '') + esc(corto(x.nombre)) + '</div>' +
-    '<div class="dt">' + esc(x.idCred) + (SEGM === 'atr' ? ' · <b style="color:var(--bad)">' + x.dias + ' d</b>' + (c.modalidad === 'GRUPAL' ? (nI ? ' · ' + nI + ' deben' : '') : (x.detalle ? ' · ' + esc(x.detalle.split(' ')[0]) + ' pago' + (x.detalle.split(' ')[0] === '1' ? '' : 's') : '')) : ' · vence ' + esc(x.fecha.slice(0, 5))) + ct + (c.detenido ? ' · <b style="color:#7a5bc4">⚖️ demanda</b>' : '') + (prN ? ' · 🤝 ' + prN : '') + (x.enviado ? ' · enviado' : '') + ' · <span style="color:var(--ac)">abrir ▾</span></div></div>' +
+    '<div class="dt">' + esc(x.idCred) + (SEGM === 'atr' ? ' · <b style="color:var(--bad)">' + x.dias + ' d</b>' + (c.modalidad === 'GRUPAL' ? (nI ? ' · ' + nI + ' deben' : '') : (x.detalle ? ' · ' + esc(x.detalle.split(' ')[0]) + ' pago' + (x.detalle.split(' ')[0] === '1' ? '' : 's') : '')) : ' · vence ' + esc(x.fecha.slice(0, 5))) + ct + (c.detenido ? ' · <b style="color:#7a5bc4">⚖️ demanda</b>' : '') + (prN ? ' · 🤝 ' + prN : '') + (segUlt(x.idCred) && (sup() || adm()) ? ' · ' + SEG_IC[segUlt(x.idCred)[1]] : '') + (x.enviado ? ' · enviado' : '') + ' · <span style="color:var(--ac)">abrir ▾</span></div></div>' +
     '<div class="mt">' + m(x.falta) + (md && md.suma > 0.5 ? '<small style="color:var(--bad)">+ ' + m(md.suma) + '</small>' : '') + '</div></button>'; }
 function cbBusca(L, texto){ var q = norm(texto).trim(), nm = String(texto || '').replace(/\D/g, '');
   return L.filter(function(x){ var c = credDe(x.idCred) || {};
@@ -597,9 +597,57 @@ function cbBusca(L, texto){ var q = norm(texto).trim(), nm = String(texto || '')
     if (nm.length >= 4 && (String(x.tel || '').indexOf(nm) >= 0 || (c.integrantes || []).some(function(i){ return String(i.tel || '').indexOf(nm) >= 0; }))) return true;
     return !!q && (norm(x.nombre).indexOf(q) >= 0 || (c.integrantes || []).some(function(i){ return norm(i.nombre).indexOf(q) >= 0; })); }); }
 function cbPinta(){ var e = $('cbq'), p = e ? e.selectionStart : 0; vCobrar(); var e2 = $('cbq'); if (e2) { e2.focus(); try { e2.setSelectionRange(p, p); } catch (z) {} } }
+// 18/12/2026: 🗂 SEGUIMIENTO de cobranza — qué pasó con cada crédito (no contesta, contestó, se pidió apoyo al promotor,
+// visita, nota) como línea de tiempo junto con los mensajes enviados y las promesas. Se guarda en la hoja GESTION_COBRANZA.
+var SEG_AB = {}, SEG_T = {}, SEG_TX = {};
+var SEG_IC = { NO_LLAMADA: '📵', NO_MENSAJE: '💬', NO_AMBOS: '🚫', CONTESTO: '✅', INTERVENCION: '🙋', VISITA: '🏠', NOTA: '📝', MENSAJE: '📨', PROMESA: '🤝' };
+var SEG_TX0 = { NO_LLAMADA: 'No contesta llamadas', NO_MENSAJE: 'No contesta mensajes', NO_AMBOS: 'No contesta mensajes ni llamadas', CONTESTO: 'Contestó', INTERVENCION: 'Se pidió intervención al promotor', VISITA: 'Visita', NOTA: 'Nota' };
+function segL(id){ return (D.seguimiento || {})[String(id).toUpperCase()] || []; }
+function segCuando(t){ var d0 = new Date(t), h = new Date(); h.setHours(0, 0, 0, 0); var d1 = new Date(t); d1.setHours(0, 0, 0, 0); var dd = Math.round((h - d1) / 864e5), hm = ('0' + d0.getHours()).slice(-2) + ':' + ('0' + d0.getMinutes()).slice(-2);
+  return dd === 0 ? 'hoy ' + hm : (dd === 1 ? 'ayer ' + hm : ('0' + d0.getDate()).slice(-2) + '/' + ('0' + (d0.getMonth() + 1)).slice(-2) + ' ' + hm); }
+// la última gestión que importa para cobrar (no contesta / apoyo del promotor), para la fila y la tarjeta
+function segUlt(id){ var g = segL(id).filter(function(e){ return SEG_TX0[e[1]]; })[0]; if (!g || !/^(NO_|INTERVENCION)/.test(g[1])) return null; return g; }
+function segPromNom(x){ var c = credDe(x.idCred) || {}; return x.promotor || c.promotor || ''; }
+function segMsgProm(x){ var p = corto(tit(segPromNom(x)) || 'promotor').split(' ')[0];
+  return 'Hola ' + p + ', te pido tu apoyo con ' + tit(x.nombre) + ' (' + x.idCred + '): debe ' + m(x.falta) + ' con ' + x.dias + ' día' + (x.dias === 1 ? '' : 's') + ' de atraso y no contesta mensajes ni llamadas. ¿Puedes contactarla o visitarla y me avisas qué te dice? Gracias. — ' + corto(D.yo.nombre); }
+function segHtml(x, ky){
+  if (!(sup() || adm()) || SEGM !== 'atr') return '';
+  var L = segL(x.idCred), ab = SEG_AB[ky], id = 'sg' + String(ky).replace(/[^A-Za-z0-9]/g, ''), tp = SEG_T[ky] || '', k2 = esc(ky).replace(/'/g, '');
+  var h = '<div style="margin-top:8px;border-top:1px dashed var(--ln);padding-top:6px;"><button class="cbv" onclick="SEG_AB[\'' + k2 + '\']=' + (ab ? 0 : 1) + ';var y=scrollY;vCobrar();scrollTo(0,y)">🗂 Seguimiento' + (L.length ? ' (' + L.length + ')' : '') + (ab ? ' ▴' : ' ▾') + '</button>';
+  if (!ab) return h + '</div>';
+  var pn = corto(tit(segPromNom(x)) || 'promotor').split(' ')[0];
+  var ops = [['NO_AMBOS', '🚫 No contesta nada'], ['NO_LLAMADA', '📵 No contesta llamadas'], ['NO_MENSAJE', '💬 No contesta mensajes'], ['CONTESTO', '✅ Contestó'], ['INTERVENCION', '🙋 Pedir apoyo a ' + pn], ['VISITA', '🏠 Visita'], ['NOTA', '📝 Nota']];
+  h += '<div class="mini" style="margin:4px 0;">¿Qué pasó?</div><div style="display:flex;flex-wrap:wrap;gap:6px;">' + ops.map(function(o){ var on = tp === o[0];
+    return '<button style="border:1px solid ' + (on ? 'var(--ac)' : 'var(--ln)') + ';background:' + (on ? 'var(--ac)' : 'var(--sf)') + ';color:' + (on ? '#fff' : 'inherit') + ';border-radius:16px;padding:5px 10px;font-size:12px;font-weight:600;cursor:pointer;" onclick="SEG_T[\'' + k2 + '\']=\'' + o[0] + '\';var y=scrollY;vCobrar();scrollTo(0,y)">' + o[1] + '</button>'; }).join('') + '</div>';
+  if (tp) {
+    if (tp === 'INTERVENCION') { var tx = segMsgProm(x);
+      h += '<div class="bur" style="margin:8px 0 4px;white-space:pre-wrap;font-size:12px;">' + esc(tx) + '</div><div style="display:flex;gap:6px;margin-bottom:4px;">' +
+        '<a class="cbv" style="text-decoration:none;" target="_blank" href="https://wa.me/?text=' + encodeURIComponent(tx) + '">💬 Mandárselo a ' + esc(pn) + '</a>' +
+        '<button class="cbv" data-t="' + esc(tx) + '" onclick="intCopiar(this)">📋 Copiar</button></div>'; }
+    h += '<textarea id="' + id + '" rows="2" maxlength="400" style="width:100%;margin-top:6px;resize:vertical;font:inherit;" placeholder="' + (tp === 'NOTA' ? 'Escribe la nota' : 'Detalle (opcional): a qué hora, a qué número, qué dijo…') + '" oninput="SEG_TX[\'' + k2 + '\']=this.value">' + esc(SEG_TX[ky] || '') + '</textarea>' +
+      '<button class="btn bp" style="margin:6px 0 0;padding:9px 12px;width:100%;" onclick="this.disabled=true;this.textContent=\'Guardando…\';segGuardar(\'' + x.idCred + '\',\'' + k2 + '\',\'' + id + '\')">Guardar en el seguimiento</button>';
+  }
+  h += '<div style="margin-top:8px;">' + (L.length ? L.map(function(e){ return '<div style="display:flex;gap:8px;padding:5px 0;border-top:1px solid var(--ln);font-size:12px;"><span style="width:18px;text-align:center;">' + (SEG_IC[e[1]] || '•') + '</span><span style="flex:1;">' + esc(e[2]) +
+      (e[3] ? ' <span style="color:var(--mu);">· ' + esc(corto(e[3])) + '</span>' : '') + '</span><span style="color:var(--mu);white-space:nowrap;">' + segCuando(e[0]) + '</span></div>'; }).join('')
+    : '<div class="mini" style="color:var(--mu);">Aún no hay nada registrado en los últimos 60 días.</div>') + '</div>';
+  return h + '</div>';
+}
+function segGuardar(idCred, ky, id){
+  var tp = SEG_T[ky] || '', det = (($(id) || {}).value || '').trim(), x = (D.mensajes.atrasos || []).filter(function(z){ return z.idCred === idCred; })[0] || { idCred: idCred };
+  var vuelve = function(){ var y = scrollY; vCobrar(); scrollTo(0, y); };
+  if (!tp) { vuelve(); return; } if (tp === 'NOTA' && !det) { alert('Escribe la nota.'); vuelve(); return; }
+  var prom = tit(segPromNom(x));
+  escribir('appGestion', [{ idCred: idCred, tipo: tp, detalle: det, promotor: prom }], function(r){
+    D.seguimiento = D.seguimiento || {}; var k = String(idCred).toUpperCase();
+    if (!(r && r.repetida)) (D.seguimiento[k] = D.seguimiento[k] || []).unshift([Date.now(), tp, SEG_TX0[tp] + (tp === 'INTERVENCION' && prom ? ' (' + prom + ')' : '') + (det ? ': ' + det : ''), D.yo.nombre]);
+    SEG_T[ky] = ''; SEG_TX[ky] = ''; vuelve();
+    var t = $('toast'); if (t) { t.textContent = 'Guardado en el seguimiento'; t.classList.add('on'); setTimeout(function(){ t.classList.remove('on'); }, 1600); }
+  }, function(e){ alert(e.message || e); vuelve(); });
+}
 // 13/12/2026: 🤝 promesa de pago (supervisor y administradores) — se ve en la tarjeta y cuenta en el 📊 Tablero
 var PROM_AB = {};
 // 14/12/2026: último mensaje de cobranza que se le mandó (LOG_MENSAJES)
+function segLinea(id){ var g = segUlt(id); if (!g || !(sup() || adm())) return ''; return '<div class="dt" style="color:' + (g[1] === 'INTERVENCION' ? '#5b3f9e' : 'var(--bad)') + ';font-weight:600;">' + SEG_IC[g[1]] + ' ' + esc(g[2].split(':')[0]) + ' · ' + segCuando(g[0]) + '</div>'; }
 function ucHtml(id){ var u = (D.contacto || {})[String(id).toUpperCase()]; if (!u || !(sup() || adm())) return '';
   return '<div class="dt">💬 Último mensaje: ' + (u.dias === 0 ? 'hoy' : (u.dias === 1 ? 'ayer' : 'hace ' + u.dias + ' días')) + ' · ' + esc(u.quien || '') + (u.n > 1 ? ' · ' + u.n + ' en 45 días' : '') + '</div>'; }
 function promTxt(pr, it){ var st = pr.estado || 'pendiente', q = pr.quien ? ' <span style="color:var(--mu);font-weight:600;">· ' + esc(String(pr.quien).replace(' (app)', '')) + '</span>' : '';
