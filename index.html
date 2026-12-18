@@ -603,9 +603,10 @@ var PROM_AB = {};
 function ucHtml(id){ var u = (D.contacto || {})[String(id).toUpperCase()]; if (!u || !(sup() || adm())) return '';
   return '<div class="dt">💬 Último mensaje: ' + (u.dias === 0 ? 'hoy' : (u.dias === 1 ? 'ayer' : 'hace ' + u.dias + ' días')) + ' · ' + esc(u.quien || '') + (u.n > 1 ? ' · ' + u.n + ' en 45 días' : '') + '</div>'; }
 function promTxt(pr, it){ var st = pr.estado || 'pendiente', q = pr.quien ? ' <span style="color:var(--mu);font-weight:600;">· ' + esc(String(pr.quien).replace(' (app)', '')) + '</span>' : '';
-  if (st === 'incumplida') return '<div class="mini" style="margin:' + (it ? '0' : '8px 0 0') + ';color:var(--bad);font-weight:700;">❌ No cumplió: prometió ' + m(pr.monto) + ' para el ' + esc(pr.fecha.slice(0, 5)) + (pr.pagado > 0 ? ' (dio ' + m(pr.pagado) + ')' : '') + q + '</div>';
+  if (st === 'incumplida') return '<div class="mini" style="margin:' + (it ? '0' : '8px 0 0') + ';color:var(--bad);font-weight:700;">❌ No cumplió: prometió ' + m(pr.monto) + ' para el ' + esc(pr.fecha.slice(0, 5)) + (pr.pagado > 0 ? ' (dio ' + m(pr.pagado) + ')' : '') + q + '</div>' + promNota(pr);
   if (st === 'cumplida') return '<div class="mini" style="margin:' + (it ? '0' : '8px 0 0') + ';color:var(--ac);font-weight:700;">✅ Cumplió su promesa del ' + esc(pr.fecha.slice(0, 5)) + q + '</div>';
-  return '<div class="mini" style="margin:' + (it ? '0' : '8px 0 0') + ';color:var(--ac);font-weight:700;">🤝 Prometió pagar ' + m(pr.monto) + ' el ' + esc(pr.fecha.slice(0, 5)) + q + '</div>'; }
+  return '<div class="mini" style="margin:' + (it ? '0' : '8px 0 0') + ';color:var(--ac);font-weight:700;">🤝 Prometió pagar ' + m(pr.monto) + ' el ' + esc(pr.fecha.slice(0, 5)) + (pr.debe ? ' <span style="color:var(--mu);font-weight:600;">(debía ' + m(pr.debe) + ')</span>' : '') + q + '</div>' + promNota(pr); }
+function promNota(pr){ return pr && pr.nota ? '<div class="mini" style="margin:2px 0 0;color:var(--mu);">📝 ' + esc(pr.nota) + '</div>' : ''; }
 function promHtml(x, ky){
   if (SEGM !== 'atr' || !(sup() || adm())) return '';
   if ((credDe(x.idCred) || {}).detenido) return '';   // en demanda: lo lleva jurídico
@@ -649,19 +650,24 @@ function promUno(x, ky, pr, sug, it){
   if (pr) h += promTxt(pr, it);
   if (!ab) return it ? h : h + '<button class="cbv" style="margin-top:6px;" onclick="PROM_AB[\'' + ky + '\']=1;var y=scrollY;vCobrar();scrollTo(0,y)">🤝 ' + (pr && pr.estado === 'pendiente' ? 'Cambiar promesa de pago' : 'Registrar promesa de pago') + '</button>';
   var id = 'pm' + String(ky).replace(/[^A-Za-z0-9]/g, '');
-  return h + '<div style="display:grid;grid-template-columns:1fr 1fr auto;gap:6px;margin-top:6px;align-items:end;">' +
+  return h + '<div class="mini" style="margin:8px 0 0;">Debe hoy: <b style="color:var(--bad);">' + m(it ? (it.debe || sug) : sug) + '</b></div>' +
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:4px;align-items:end;">' +
     '<label class="mini" style="margin:0;">Pagará el<input type="date" id="' + id + 'f" min="' + hoyIso() + '" style="width:100%;"></label>' +
-    '<label class="mini" style="margin:0;">Monto<input type="number" id="' + id + 'm" value="' + Math.round(sug) + '" min="1" style="width:100%;"></label>' +
-    '<button class="btn bp" style="margin:0;padding:9px 12px;" onclick="promGuardar(\'' + x.idCred + '\',\'' + esc(x.idVenc) + '\',\'' + id + '\',\'' + esc(ky) + '\',\'' + (it ? esc(it.id) : '') + '\')">Guardar</button></div>' +
+    '<label class="mini" style="margin:0;">Monto que promete<input type="number" id="' + id + 'm" value="' + Math.round(sug) + '" min="1" style="width:100%;"></label></div>' +
+    '<label class="mini" style="margin:6px 0 0;display:block;">Notas (qué dijo, quién contestó, etc.)<textarea id="' + id + 'n" rows="2" maxlength="300" style="width:100%;resize:vertical;font:inherit;" placeholder="Ej. Paga el viernes en la tarde, cobra su quincena"></textarea></label>' +
+    '<input type="hidden" id="' + id + 'd" value="' + Math.round(it ? (it.debe || sug) : sug) + '">' +
+    '<button class="btn bp" style="margin:6px 0 0;padding:9px 12px;width:100%;" onclick="this.disabled=true;this.textContent=\'Guardando…\';promGuardar(\'' + x.idCred + '\',\'' + esc(x.idVenc) + '\',\'' + id + '\',\'' + esc(ky) + '\',\'' + (it ? esc(it.id) : '') + '\')">Guardar</button></div>' +
     '<button class="cbv" onclick="PROM_AB[\'' + esc(ky) + '\']=0;var y=scrollY;vCobrar();scrollTo(0,y)">Cancelar</button>';
 }
 function promGuardar(idCred, idVenc, id, ky, idInt){
   var f = ($(id + 'f') || {}).value, mo = num(($(id + 'm') || {}).value), x = credDe(idCred);
   var it = idInt && x ? (x.integrantes || []).filter(function(i){ return String(i.id).toUpperCase() === idInt; })[0] : null;
-  if (!f) { alert('Pon la fecha en que prometió pagar.'); return; } if (!(mo > 0)) { alert('Pon el monto.'); return; }
-  escribir('appPromesa', [{ idCred: idCred, idVenc: idVenc, fecha: f, monto: mo, nombre: it ? it.nombre : (x ? x.nombre : ''), idInt: idInt || '' }], function(r){
-    D.promesas = D.promesas || {}; D.promesas[String(idCred).toUpperCase() + (idInt ? '|' + idInt : '')] = { fecha: r.fecha, monto: r.monto, quien: D.yo.nombre, estado: 'pendiente' };
-    PROM_AB[ky] = 0; TB = null; var y = scrollY; vCobrar(); scrollTo(0, y); });
+  var nt = (($(id + 'n') || {}).value || '').trim(), db = num(($(id + 'd') || {}).value);
+  var suelta = function(){ var y = scrollY; vCobrar(); scrollTo(0, y); };   // 18/12/2026: el botón se desactiva al tocarlo (no doble registro)
+  if (!f) { alert('Pon la fecha en que prometió pagar.'); suelta(); return; } if (!(mo > 0)) { alert('Pon el monto.'); suelta(); return; }
+  escribir('appPromesa', [{ idCred: idCred, idVenc: idVenc, fecha: f, monto: mo, nombre: it ? it.nombre : (x ? x.nombre : ''), idInt: idInt || '', nota: nt, debe: db }], function(r){
+    D.promesas = D.promesas || {}; D.promesas[String(idCred).toUpperCase() + (idInt ? '|' + idInt : '')] = { fecha: r.fecha, monto: r.monto, quien: D.yo.nombre, estado: 'pendiente', nota: r.nota || nt, debe: r.debe || db };
+    PROM_AB[ky] = 0; TB = null; var y = scrollY; vCobrar(); scrollTo(0, y); }, function(e){ alert(e.message || e); suelta(); });
 }
 
 // ---------- TABLERO DE COBRANZA (v2, 13/12/2026; supervisor y administradores; pensado para la computadora) ----------
@@ -928,8 +934,8 @@ function vTablero(fresco){
   h += '<div class="tbg2">' + tbPanel('Desempeño por promotor', tbTabla(cabP, filasP), false, 'Cobranza = lo pagado de las cuotas que vencían en el periodo. Cobrado total = todo lo que entró de sus clientes (también atrasos y liquidaciones). Los individuales vencen el 15 y el 30: a mitad de mes casi solo cuentan grupales. Toca un promotor para ver el detalle.') + gest + '</div>';
   // promesas
   var LP = t.promesas.filter(function(x){ return !TB_PROM || x.promotor === TB_PROM; });
-  h += tbPanel('Promesas de pago', tbTabla([{ t: 'Crédito' }, { t: 'Acreditado' }, { t: 'Promotor' }, { t: 'Prometido', r: 1 }, { t: 'Fecha' }, { t: 'Pagado', r: 1 }, { t: 'Estado' }].concat(A ? [{ t: 'Registró' }] : []),
-    LP.map(function(x){ var f = [esc(x.idCred), esc(corto(tit(x.nombre))), esc(tit(x.promotor || '—')), m(x.monto), esc(x.fecha.slice(0, 5)), m(x.pagado), tbEtq(x.estado)]; if (A) f.push(esc(corto(tit(x.quien || '')))); return { f: f, oc: 'tbIr(\'' + esc(x.idCred) + '\')' }; })), false,
+  h += tbPanel('Promesas de pago', tbTabla([{ t: 'Crédito' }, { t: 'Acreditado' }, { t: 'Promotor' }, { t: 'Debía', r: 1 }, { t: 'Prometió', r: 1 }, { t: 'Pagará el' }, { t: 'Pagado', r: 1 }, { t: 'Estado' }, { t: 'Notas' }].concat(A ? [{ t: 'Registró' }] : []),
+    LP.map(function(x){ var f = [esc(x.idCred), esc(corto(tit(x.nombre))), esc(tit(x.promotor || '—')), x.debe ? m(x.debe) : '<span style="color:var(--mu)">—</span>', m(x.monto), '<b>' + esc(x.fecha.slice(0, 5)) + '</b>', m(x.pagado), tbEtq(x.estado), '<span style="color:var(--mu);font-size:12px;">' + esc(x.nota || '') + '</span>']; if (A) f.push(esc(corto(tit(x.quien || '')))); return { f: f, oc: 'tbIr(\'' + esc(x.idCred) + '\')' }; })), false,
     'Cumplida: pagó al menos el 90% de lo prometido a más tardar en la fecha. Las promesas se registran en Cobrar, en los créditos con atraso.');
   h += '<p class="tbn">Cobranza: lo pagado de las cuotas que vencían en el periodo, hasta hoy, sin créditos en demanda. Los datos se guardan 5 minutos; "Actualizar" trae los del momento.</p></div>';
   $('app').innerHTML = h;
