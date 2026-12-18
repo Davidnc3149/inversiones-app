@@ -786,12 +786,24 @@ function xlVenc(){ var L = XL.v || [], cp = function(x){ return Math.min(x.v, x.
     L.map(function(x){ return [x.de || 'Hoy', x.id, tit(x.n), dTipo(x.k), tit(x.p), x.d || 0, cp(x), x.v - cp(x), x.v, x.hoy || 0]; }),
     ['Total', '', '', '', '', '', L.reduce(function(t, x){ return t + cp(x); }, 0), L.reduce(function(t, x){ return t + x.v - cp(x); }, 0), L.reduce(function(t, x){ return t + x.v; }, 0), L.reduce(function(t, x){ return t + (x.hoy || 0); }, 0)]); }
 
+// 17/12/2026: encabezados de tabla que ordenan A-Z / Z-A (como las tablas del dashboard)
+function thO(o, k, t, fn){ var on = o.sk === k; return '<span style="cursor:pointer;white-space:nowrap;' + (on ? 'color:var(--ac);' : '') + '" title="Ordenar A-Z / Z-A" onclick="' + fn + '(\'' + k + '\')">' + t + ' ' + (on ? (o.sd > 0 ? '▲' : '▼') : '<span style="opacity:.35">⇅</span>') + '</span>'; }
+function ordO(o, k){ if (o.sk === k) o.sd = -o.sd; else { o.sk = k; o.sd = /^(id|n|k|p|de|f)$/.test(k) ? 1 : -1; } }
+function vdOrd(k){ ordO(VD, k); vVencD(); }
+function pdOrd(k){ ordO(PD, k); vPagosD(); }
+function ordPor(L, o, get){ var sd = o.sd || 1; return L.slice().sort(function(a, b){ var x = get(a, o.sk), y = get(b, o.sk);
+  return (typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), 'es', { numeric: true })) * sd; }); }
+function hoy8(){ var d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); }
+function de8(t){ var m0 = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(String(t || '')); return m0 ? Number(m0[3]) * 10000 + Number(m0[2]) * 100 + Number(m0[1]) : hoy8(); }
+function fEtq(n){ var d = new Date(Math.floor(n / 10000), Math.floor(n / 100) % 100 - 1, n % 100); return ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'][d.getDay()] + ' ' + ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2); }
+
 function vPagosD(){ if (!dTB(vPagosD)) return; var A = TB.det.pagos, hoy = new Date(), H = n8d(hoy), lun = new Date(hoy); lun.setDate(hoy.getDate() - ((hoy.getDay() + 6) % 7));
   var R = { hoy: [H, H, 'Hoy'], semana: [n8d(lun), H, 'Esta semana'], mes: [n8d(new Date(hoy.getFullYear(), hoy.getMonth(), 1)), H, 'Este mes'], ant: [n8d(new Date(hoy.getFullYear(), hoy.getMonth() - 1, 1)), n8d(new Date(hoy.getFullYear(), hoy.getMonth(), 0)), 'Mes anterior'] }, r = R[PD.per];
   var q = norm(PD.q).trim(), Lr = A.filter(function(x){ return x[0] >= r[0] && x[0] <= r[1]; });
   if (PD.prom && !Lr.some(function(x){ return x[3] === PD.prom; })) PD.prom = '';   // el promotor elegido no tiene pagos en este periodo
   var L = Lr.filter(function(x){ return (!PD.tipo || x[4] === PD.tipo || (PD.tipo === 'I' && x[4] !== 'G')) && (!PD.prom || x[3] === PD.prom) && (!q || norm(x[2]).indexOf(q) >= 0 || String(x[1]).indexOf(PD.q.toUpperCase()) >= 0); })
     .sort(function(a, b){ return b[0] - a[0] || b[8] - a[8]; });
+  if (PD.sk) L = ordPor(L, PD, function(x, k){ return { f: x[0], id: x[1], n: tit(x[2]), k: x[4], p: tit(x[3]), cap: x[6], i: x[7], v: x[8] }[k]; });
   XL.p = L; XL.pt = r[2].toLowerCase();
   var s = function(i){ return L.reduce(function(t, x){ return t + x[i]; }, 0); }, tot = s(8), cap = s(6), itr = s(7), nc = {}; L.forEach(function(x){ nc[x[1]] = 1; });
   var h = '<div class="w tbw">' + cabeza('Pagos') + '<p class="mini" style="margin:-4px 0 12px;">¿Qué se cobró? Todo lo que pagaron los clientes en el periodo (sin renovaciones ni consolidaciones). Toca un pago para ver la ficha del crédito.</p>' +
@@ -807,7 +819,7 @@ function vPagosD(){ if (!dTB(vPagosD)) return; var A = TB.det.pagos, hoy = new D
   var dias = {}; L.forEach(function(x){ var o = dias[x[0]] = dias[x[0]] || { a: 0, b: 0 }; o.a += x[6]; o.b += x[7]; });
   var ks = Object.keys(dias).sort();
   h += tbPanel('Cobrado por día', ks.length ? dBarras(ks.map(function(k){ return { l: d8(k).slice(0, 5), a: PD.gr === 'I' ? 0 : dias[k].a, b: PD.gr === 'C' ? 0 : dias[k].b }; })) : '<p class="tbn">Sin pagos en el periodo.</p>') +
-    tbPanel('Pagos · ' + L.length, tbTabla([{ t: 'Fecha' }, { t: 'Crédito' }, { t: 'Titular' }, { t: 'Tipo' }, { t: 'Promotor' }, { t: 'Capital', r: 1 }, { t: 'Interés', r: 1 }, { t: 'Monto', r: 1 }],
+    tbPanel('Pagos · ' + L.length, tbTabla([{ t: thO(PD, 'f', 'Fecha', 'pdOrd') }, { t: thO(PD, 'id', 'Crédito', 'pdOrd') }, { t: thO(PD, 'n', 'Titular', 'pdOrd') }, { t: thO(PD, 'k', 'Tipo', 'pdOrd') }, { t: thO(PD, 'p', 'Promotor', 'pdOrd') }, { t: thO(PD, 'cap', 'Capital', 'pdOrd'), r: 1 }, { t: thO(PD, 'i', 'Interés', 'pdOrd'), r: 1 }, { t: thO(PD, 'v', 'Monto', 'pdOrd'), r: 1 }],
       L.map(function(x){ return { f: [d8(x[0]).slice(0, 5), esc(x[1]) + (x[9] ? ' <span class="tbe">liquidado</span>' : ''), esc(corto(tit(x[2]))), dTipo(x[4]) + (x[5] && x[5] !== 'vencimiento' ? ' · ' + esc(x[5]) : ''), esc(tit(x[3])), m(x[6]), m(x[7]), '<b>' + m(x[8]) + '</b>'], oc: 'tbIr(\'' + esc(x[1]) + '\')' }; })
       .concat(L.length ? [['<b>Total</b>', '', '', '', '', '<b>' + m(cap) + '</b>', '<b>' + m(itr) + '</b>', '<b>' + m(tot) + '</b>']] : [])), false, 'Capital e interés según cómo se aplicó cada pago (primero lo vencido). "Liquidado": el crédito ya se pagó completo y está archivado.') + '</div>';
   $('app').innerHTML = h; }
@@ -816,22 +828,33 @@ function vVencD(){ if (!dTB(vVencD)) return; var B0 = VD.dem === 'D' ? (TB.det.d
   // 15/12/2026: se suma la cuota que vence HOY y no se ha pagado (lo ya pagado está en Pagos recibidos)
   var B = B0.map(function(x){ var o = {}; for (var k in x) o[k] = x[k]; o.hoy = 0; o.hcap = 0; return o; }), ix = {}; B.forEach(function(x){ ix[x.id] = x; });
   if (VD.dem !== 'D') (TB.det.hoy || []).forEach(function(h){ var x = ix[h.id]; if (x) { x.hoy = h.v; x.hcap = h.cap; x.v += h.v; x.cap = (x.cap || 0) + h.cap; } else B.push({ id: h.id, n: h.n, p: h.p, k: h.k, d: 0, v: h.v, cap: h.cap, c: 1, de: '', rec: 0, hoy: h.v, hcap: h.cap }); });
+  // 17/12/2026: lo que falta de cada cuota vencida, por fecha → chips de fecha de vencimiento
+  var FV = (TB.det && TB.det.fv) || {}, H8 = hoy8(); B.forEach(function(x){ x.fv = FV[x.id] || {}; });
   var q = norm(VD.q).trim(), cap = function(x){ return Math.min(x.v, x.cap || 0); };
   var LB = B.filter(function(x){ return (!VD.tipo || x.k === VD.tipo || (VD.tipo === 'I' && x.k !== 'G')) && (!q || norm(x.n).indexOf(q) >= 0 || String(x.id).indexOf(VD.q.toUpperCase()) >= 0); });
-  var BK = [['', 'Todos', 0, 99999], ['H', 'Vence hoy', -1, -1], ['1', '1-7 días', 1, 7], ['2', '8-30 días', 8, 30], ['3', '31-60 días', 31, 60], ['4', '61-90 días', 61, 90], ['5', 'Más de 90', 91, 99999]], bk = BK.filter(function(b){ return b[0] === VD.an; })[0] || BK[0];
-  var enB = function(x, b){ return b[0] === 'H' ? x.hoy > 0.5 : (x.d >= b[2] && x.d <= b[3]); };
+  var FS = {}; LB.forEach(function(x){ Object.keys(x.fv).forEach(function(f){ FS[f] = 1; }); }); FS = Object.keys(FS).map(Number).sort(function(a, b){ return b - a; });
+  if (LB.some(function(x){ return x.hoy > 0.5; })) FS.unshift(H8); FS = FS.slice(0, 5);
+  var BR = [['1', '1-7 días', 1, 7], ['2', '8-30 días', 8, 30], ['3', '31-60 días', 31, 60], ['4', '61-90 días', 61, 90], ['5', 'Más de 90', 91, 99999]];
+  var BK = [['', 'Todos', 0, 99999]].concat(FS.map(function(f){ return ['F' + f, (f === H8 ? 'Hoy ' : '') + fEtq(f), 0, 0, f]; }), BR);
+  if (/^F/.test(VD.an) && !BK.some(function(b){ return b[0] === VD.an; })) BK.splice(1, 0, ['F' + VD.an.slice(1), fEtq(Number(VD.an.slice(1))), 0, 0, Number(VD.an.slice(1))]);
+  var bk = BK.filter(function(b){ return b[0] === VD.an; })[0] || BK[0], FSEL = bk[4] || 0;
+  var deF = function(x, f){ return f === H8 ? (x.hoy || 0) : (x.fv[f] || 0); };   // lo que falta de la cuota de esa fecha
+  var enB = function(x, b){ return b[4] ? deF(x, b[4]) > 0.5 : (x.d >= b[2] && x.d <= b[3]); };
   var LA = LB.filter(function(x){ return enB(x, bk); }), L = LA.filter(function(x){ return !VD.prom || x.p === VD.prom; });
   var sv = function(X){ return X.reduce(function(t, x){ return t + x.v; }, 0); }, sc = function(X){ return X.reduce(function(t, x){ return t + cap(x); }, 0); };
-  L = L.slice().sort(VD.ord === 'v' ? function(a, b){ return b.v - a.v; } : (VD.ord === 'p' ? function(a, b){ return a.p.localeCompare(b.p) || b.d - a.d; } : (VD.ord === 'n' ? function(a, b){ return a.n.localeCompare(b.n); } : function(a, b){ return b.d - a.d || b.v - a.v; })));
+  if (VD.sk) L = ordPor(L, VD, function(x, k){ return { de: x.de ? de8(x.de) : H8, id: x.id, n: tit(x.n), k: x.k, p: tit(x.p), d: x.d || 0, cap: cap(x), i: x.v - cap(x), v: x.v, f: deF(x, FSEL) }[k]; });
+  else L = L.slice().sort(VD.ord === 'v' ? function(a, b){ return b.v - a.v; } : (VD.ord === 'p' ? function(a, b){ return a.p.localeCompare(b.p) || b.d - a.d; } : (VD.ord === 'n' ? function(a, b){ return a.n.localeCompare(b.n); } : function(a, b){ return b.d - a.d || b.v - a.v; })));
   XL.v = L;
+  var chip = function(b){ var X = LB.filter(function(x){ return enB(x, b); }); return dBtn(VD.an === b[0], b[1] + ' · ' + X.length, 'VD.an=\'' + b[0] + '\';vVencD()', m(b[4] ? X.reduce(function(t, x){ return t + deF(x, b[4]); }, 0) : sv(X))); };
   var col = function(d){ return d <= 7 ? '#e3b23c' : (d <= 30 ? '#e07b29' : (d <= 60 ? '#c0392b' : (d <= 90 ? '#7b4b2a' : '#222'))); };
   var HOY = LB.filter(function(x){ return x.hoy > 0.5; }), R30 = LB.filter(function(x){ return x.d >= 1 && x.d <= 30; }), M30 = LB.filter(function(x){ return x.d > 30; }), GP = {}; LA.forEach(function(x){ (GP[x.p] = GP[x.p] || []).push(x); });
   var h = '<div class="w tbw">' + cabeza('Pagos vencidos') + '<p class="mini" style="margin:-4px 0 12px;">Créditos con cuotas vencidas sin pagar, al día de hoy. Montos = lo que falta de esas cuotas (primero capital, luego interés). Toca un crédito para ver su ficha.</p>' +
-    '<div class="mini" style="margin:0 0 4px;">Días de atraso</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px;">' + BK.map(function(b){ var X = LB.filter(function(x){ return enB(x, b); }); return dBtn(VD.an === b[0], b[1] + ' · ' + X.length, 'VD.an=\'' + b[0] + '\';vVencD()', m(b[0] === 'H' ? X.reduce(function(t, x){ return t + x.hoy; }, 0) : sv(X))); }).join('') + '</div>' +
+    '<div class="mini" style="margin:0 0 4px;">Fecha de vencimiento (quién debe la cuota de ese día)</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px;">' + BK.filter(function(b){ return !b[0] || b[4]; }).map(chip).join('') + '</div>' +
+    '<div class="mini" style="margin:0 0 4px;">Días de atraso</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px;">' + BR.map(chip).join('') + '</div>' +
     '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin:0 0 10px;">' +
       dLab('Modalidad', dSel('vdT', VD.tipo, [['', 'Todas'], ['G', 'Grupales'], ['I', 'Individuales (todos)'], ['S', 'Individuales simples'], ['C', 'Individuales compuestos']], 'VD.tipo=this.value;vVencD()')) +
       dLab('Demandas', dSel('vdD', VD.dem, [['', 'Aparte'], ['T', 'Incluirlas'], ['D', 'Solo demandas']], 'VD.dem=this.value;vVencD()')) +
-      dLab('Ordenar por', dSel('vdO', VD.ord, [['d', 'Días de atraso'], ['v', 'Monto vencido'], ['p', 'Promotor (agrupado)'], ['n', 'Nombre']], 'VD.ord=this.value;vVencD()')) +
+      dLab('Ordenar por', dSel('vdO', VD.ord, [['d', 'Días de atraso'], ['v', 'Monto vencido'], ['p', 'Promotor (agrupado)'], ['n', 'Nombre']], 'VD.ord=this.value;VD.sk=\'\';vVencD()')) +
       '<div style="flex:1;min-width:180px;">' + dLab('Buscar', '<input class="bus" id="vdQ" style="margin:0;height:36px;" placeholder="ID o nombre" value="' + esc(VD.q) + '" oninput="VD.q=this.value;pintar()">') + '</div>' +
       xlBtn('xlVenc()') + (VD.an || VD.tipo || VD.prom || VD.q || VD.dem ? '<button class="cbv" onclick="VD.an=\'\';VD.tipo=\'\';VD.prom=\'\';VD.q=\'\';VD.dem=\'\';vVencD()">Quitar filtros</button>' : '') + '</div>' +
     '<div class="mini" style="margin:0 0 4px;">Promotor</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px;">' + dBtn(!VD.prom, 'Todos · ' + LA.length, 'VD.prom=\'\';vVencD()', m(sv(LA))) +
@@ -839,14 +862,14 @@ function vVencD(){ if (!dTB(vVencD)) return; var B0 = VD.dem === 'D' ? (TB.det.d
     '<div class="tbg4">' + tbKpi('Total por cobrar (vencido + hoy)', m(sv(LB)), LB.length + ' crédito' + (LB.length === 1 ? '' : 's') + ' · capital ' + m(sc(LB)) + ' · interés ' + m(sv(LB) - sc(LB)), 'var(--bad)', false, 'VD.an=\'\';vVencD()') +
       tbKpi('Atraso de 1 a 30 días', m(sv(R30)), R30.length + ' crédito' + (R30.length === 1 ? '' : 's') + ' · para cobrar ya') +
       tbKpi('Más de 30 días', m(sv(M30)), M30.length + ' crédito' + (M30.length === 1 ? '' : 's') + ' · el riesgo más alto', M30.length ? 'var(--bad)' : '') +
-      tbKpi('Vence hoy', m(HOY.reduce(function(t, x){ return t + x.hoy; }, 0)), HOY.length + ' crédito' + (HOY.length === 1 ? '' : 's') + ' · cuota del día sin pagar', '', false, 'VD.an=\'H\';vVencD()') + '</div>';
+      tbKpi('Vence hoy', m(HOY.reduce(function(t, x){ return t + x.hoy; }, 0)), HOY.length + ' crédito' + (HOY.length === 1 ? '' : 's') + ' · cuota del día sin pagar', '', false, 'VD.an=\'F' + H8 + '\';vVencD()') + '</div>';
   var gi = VD.gr === 'P' ? Object.keys(GP).sort(function(a, b){ return sv(GP[b]) - sv(GP[a]); }).map(function(k){ return { l: tit(k).split(' ')[0], a: sc(GP[k]), b: sv(GP[k]) - sc(GP[k]) }; })
-    : BK.slice(1).map(function(b){ var X = LB.filter(function(x){ return (!VD.prom || x.p === VD.prom) && enB(x, b); }); var hv = b[0] === 'H';
+    : [['H', 'Vence hoy', -1, -1]].concat(BR).map(function(b){ var hv = b[0] === 'H', X = LB.filter(function(x){ return (!VD.prom || x.p === VD.prom) && (hv ? x.hoy > 0.5 : enB(x, b)); });
         return { l: b[1], a: hv ? X.reduce(function(t, x){ return t + x.hcap; }, 0) : sc(X.map(function(x){ return { v: x.v - x.hoy, cap: x.cap - x.hcap }; })), b: hv ? X.reduce(function(t, x){ return t + x.hoy - x.hcap; }, 0) : X.reduce(function(t, x){ return t + (x.v - x.hoy) - Math.min(x.v - x.hoy, x.cap - x.hcap); }, 0) }; });
   h += tbPanel('Vencido ' + (VD.gr === 'P' ? 'por promotor' : 'por días de atraso') + ': capital e interés', '<div style="display:flex;gap:6px;margin:0 0 8px;">' + dBtn(VD.gr === 'A', 'Por atraso', 'VD.gr=\'A\';vVencD()') + dBtn(VD.gr === 'P', 'Por promotor', 'VD.gr=\'P\';vVencD()') + '</div>' + dBarras(gi)) +
-    tbPanel('Créditos · ' + L.length + ' · ' + m(sv(L)), tbTabla([{ t: 'Vencido desde' }, { t: 'Crédito' }, { t: 'Titular' }, { t: 'Tipo' }, { t: 'Promotor' }, { t: 'Días', r: 1 }, { t: 'Capital', r: 1 }, { t: 'Interés', r: 1 }, { t: 'Vencido', r: 1 }],
-      L.map(function(x){ return { f: [(x.de ? esc(x.de.slice(0, 5)) : '<b style="color:#a86a12">Hoy</b>'), esc(x.id), esc(corto(tit(x.n))), dTipo(x.k), esc(tit(x.p)), (x.d ? '<b style="color:' + col(x.d) + '">● ' + x.d + '</b>' : '<span style="color:#a86a12">hoy</span>'), m(cap(x)), m(x.v - cap(x)), { v: '<b>' + m(x.v) + '</b>' + (x.hoy > 0.5 && x.d ? '<small style="display:block;font-weight:500;color:#a86a12;">incluye ' + m(x.hoy) + ' de hoy</small>' : ''), col: x.d ? 'var(--bad)' : '#a86a12' }], oc: 'tbIr(\'' + esc(x.id) + '\')' }; })
-      .concat(L.length ? [['<b>Total</b>', '', '', '', '', '', '<b>' + m(sc(L)) + '</b>', '<b>' + m(sv(L) - sc(L)) + '</b>', '<b>' + m(sv(L)) + '</b>']] : [])), false,
+    tbPanel('Créditos · ' + L.length + ' · ' + m(sv(L)), tbTabla([{ t: thO(VD, 'de', 'Vencido desde', 'vdOrd') }, { t: thO(VD, 'id', 'Crédito', 'vdOrd') }, { t: thO(VD, 'n', 'Titular', 'vdOrd') }, { t: thO(VD, 'k', 'Tipo', 'vdOrd') }, { t: thO(VD, 'p', 'Promotor', 'vdOrd') }, { t: thO(VD, 'd', 'Días', 'vdOrd'), r: 1 }, { t: thO(VD, 'cap', 'Capital', 'vdOrd'), r: 1 }, { t: thO(VD, 'i', 'Interés', 'vdOrd'), r: 1 }].concat(FSEL ? [{ t: thO(VD, 'f', 'Cuota ' + fEtq(FSEL).slice(4), 'vdOrd'), r: 1 }] : [], [{ t: thO(VD, 'v', 'Vencido', 'vdOrd'), r: 1 }]),
+      L.map(function(x){ return { f: [(x.de ? esc(x.de.slice(0, 5)) : '<b style="color:#a86a12">Hoy</b>'), esc(x.id), esc(corto(tit(x.n))), dTipo(x.k), esc(tit(x.p)), (x.d ? '<b style="color:' + col(x.d) + '">● ' + x.d + '</b>' : '<span style="color:#a86a12">hoy</span>'), m(cap(x)), m(x.v - cap(x))].concat(FSEL ? ['<b>' + m(deF(x, FSEL)) + '</b>'] : [], [{ v: '<b>' + m(x.v) + '</b>' + (x.hoy > 0.5 && x.d ? '<small style="display:block;font-weight:500;color:#a86a12;">incluye ' + m(x.hoy) + ' de hoy</small>' : ''), col: x.d ? 'var(--bad)' : '#a86a12' }]), oc: 'tbIr(\'' + esc(x.id) + '\')' }; })
+      .concat(L.length ? [['<b>Total</b>', '', '', '', '', '', '<b>' + m(sc(L)) + '</b>', '<b>' + m(sv(L) - sc(L)) + '</b>'].concat(FSEL ? ['<b>' + m(L.reduce(function(t, x){ return t + deF(x, FSEL); }, 0)) + '</b>'] : [], ['<b>' + m(sv(L)) + '</b>'])] : [])), false,
       'Incluye la cuota que vence hoy y no se ha pagado (lo que ya pagaron hoy está en Pagos recibidos). Días = desde la cuota vencida más vieja que sigue sin cubrirse; el color es su antigüedad (🟡 1-7 · 🟠 8-30 · 🔴 31-60 · 🟤 61-90 · ⚫ más de 90). Los créditos en demanda van aparte (Demandas → Incluirlas).') + '</div>';
   $('app').innerHTML = h; }
 function irLiga(l){ ir(l === 'pagos' ? 'pagosd' : 'vencd'); }
