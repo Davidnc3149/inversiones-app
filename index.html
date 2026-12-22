@@ -333,7 +333,7 @@ function vHoy(){
 // 21/11/2026: al tocar Capital total o Cartera viva se ven las cantidades exactas
 function kDet(cual){ var el = $('kdet'); if (!el || !R) return; if (el.dataset.k === cual) { el.innerHTML = ''; el.dataset.k = ''; return; } el.dataset.k = cual;
   var K = R.kpi || {}, CT = R.ct, f = function(t, v, b){ return '<div class="dato"><span>' + t + '</span>' + (b ? '<b>' + v + '</b>' : '<span>' + v + '</span>') + '</div>'; }, h = '';
-  if (cual === 'ct' && CT) h = '<h2 class="sec">Capital total</h2>' + f('Capital total', m(CT.total), true) + f('Capital colocado (cartera viva)', m(CT.colocado)) + f('Capital en cuentas (Efvo · BBVA · NU)', m(CT.caja)) +
+  if (cual === 'ct' && CT) h = '<h2 class="sec">Capital total</h2>' + f('Capital total', m(CT.total), true) + f('Capital colocado (cartera viva)', m(CT.colocado)) + f('Capital en cuentas (Efvo · BBVA · NU · Fondeadora)', m(CT.caja)) +
     f('Meta', m(CT.meta)) + f(CT.total < CT.meta ? 'Falta para la meta' : 'Arriba de la meta', m(Math.abs(CT.meta - CT.total)), true) + f('Intereses en cuentas (no cuentan aquí)', m(CT.interesCaja));
   if (cual === 'cv') { var T = {}; (R.tipos || []).forEach(function(t){ T[t.clave] = t; });
     h = '<h2 class="sec">Cartera viva</h2>' + f('Capital colocado', m(K.capital), true) + f('Por cobrar (capital + interés)', m(K.porCobrar)) + f('Interés por cobrar', m((K.porCobrar || 0) - (K.capital || 0))) +
@@ -1027,7 +1027,7 @@ function corrPintar(){ var c = CP, p = c.p, et = { ANULAR: 'Anular', FECHA: 'Fec
     '<div class="seg">' + c.acc.map(function(a){ return '<button class="' + (c.a === a ? 'on' : '') + '" onclick="CP.a=\'' + a + '\';corrPintar()">' + et[a] + '</button>'; }).join('') + '</div>';
   if (c.a === 'ANULAR') h += '<div class="aviso a">El pago queda ANULADO (monto en cero) y la cuota se recalcula. No se borra: queda en la historia.</div>';
   if (c.a === 'FECHA') h += '<label class="fld">Fecha correcta<input type="date" id="cFecha" value="' + esc(p.fechaISO) + '" max="' + hoyIso() + '"></label>';
-  if (c.a === 'CUENTA') h += '<label class="fld">Cuenta correcta<select id="cCuenta">' + ['BBVA','EFECTIVO','NU'].filter(function(x){ return x !== p.cuenta; }).map(function(x){ return '<option>' + x + '</option>'; }).join('') + '</select></label>';
+  if (c.a === 'CUENTA') h += '<label class="fld">Cuenta correcta<select id="cCuenta">' + ['BBVA','EFECTIVO','NU','FONDEADORA'].filter(function(x){ return x !== p.cuenta; }).map(function(x){ return '<option>' + x + '</option>'; }).join('') + '</select></label>';
   if (c.a === 'MONTO') h += '<label class="fld">Monto correcto<input type="number" inputmode="decimal" id="cMonto" value="' + p.monto + '"></label>';
   if (c.a === 'MOVER') { if (!c.cuotas) { h += cargando('Trayendo las cuotas…'); leer('appPagoCuotas', [p.idCred], function(L){ if (CP === c) { c.cuotas = L; corrPintar(); } }); }
     else h += '<label class="fld">Mover a la cuota<select id="cVenc">' + c.cuotas.filter(function(q){ return q.id !== p.idVenc; }).map(function(q){ return '<option value="' + esc(q.id) + '">#' + q.num + ' · ' + esc(q.fecha) + ' · falta ' + m(q.falta) + ' · ' + esc(q.estatus || '') + '</option>'; }).join('') + '</select></label>'; }
@@ -1087,7 +1087,7 @@ function pagoPintar(){ var p = PG, c = p.c, i = p.info; if (p.tipo === 'cuota') 
   }
   abrirPanel(h + '</div>'); if (i) pagoResumen(); }
 function pagoComunes(p){ return '<label class="fld">Fecha del pago<input type="date" value="' + p.fecha + '" max="' + hoyIso() + '" onchange="PG.fecha=this.value;pagoPintar()"></label>' +
-      '<div class="seg" style="margin-top:10px;">' + ['BBVA','EFECTIVO','NU'].map(function(k){ return '<button class="' + (p.cuenta === k ? 'on' : '') + '" onclick="PG.cuenta=\'' + k + '\';pagoPintar()">' + k + '</button>'; }).join('') + '</div>' +
+      '<div class="seg" style="margin-top:10px;">' + ['BBVA','EFECTIVO','NU','FONDEADORA'].map(function(k){ return '<button class="' + (p.cuenta === k ? 'on' : '') + '" onclick="PG.cuenta=\'' + k + '\';pagoPintar()">' + k + '</button>'; }).join('') + '</div>' +
       '<label class="fld">Nota (opcional)<input id="pNota" value="' + esc(p.nota) + '" oninput="PG.nota=this.value"></label>' +
       '<div id="pRes" class="aviso ok" style="margin-top:12px;"></div>' +
       '<button class="btn bp" id="pBtn" onclick="pagoGuardar()">Registrar</button>'; }
@@ -1326,7 +1326,7 @@ function dspX(){ return DL && (DL.registrados || []).filter(function(x){ return 
 function dspAbrir(id){ if (!DL) { abrirPanel('<div class="w">' + cargando('Abriendo ' + id + '…') + '</div>'); leer('appDspLista', [], function(r){ DL = r; if (!(DL.registrados || []).some(function(x){ return x.id === id; })) { abrirPanel('<div class="w"><button class="back" onclick="history.back()">← Volver</button><div class="aviso r">' + esc(id) + ' ya no está por dispersar.</div></div>'); return; } dspAbrir(id); }); return; }
   var x = (DL.registrados || []).filter(function(z){ return z.id === id; })[0]; if (!x) { alert(id + ' ya no está por dispersar.'); return; }
   var cons = !!(x.consol && x.ren > 0);   // 14/11/2026: viene de Consolidar: el saldo de los créditos viejos ya está descontado
-  DP = { id: id, cons: cons, ren: cons ? x.ren : 0, fecha: hoyIso(), datos: null, sel: '', incl: {}, manual: '', abonos: {}, deudas: {}, ef: x.ef || '', bb: x.bbva || (x.ef || x.nu ? '' : x.monto - (cons ? x.ren : 0)), nu: x.nu || '', intS: false, iEf: '', iBb: '', iNu: '', ref: '', nota: '', op: nuevoOp() };
+  DP = { id: id, cons: cons, ren: cons ? x.ren : 0, fecha: hoyIso(), datos: null, sel: '', incl: {}, manual: '', abonos: {}, deudas: {}, ef: x.ef || '', bb: x.bbva || (x.ef || x.nu || x.fo ? '' : x.monto - (cons ? x.ren : 0)), nu: x.nu || '', fo: x.fo || '', intS: false, iEf: '', iBb: '', iNu: '', iFo: '', ref: '', nota: '', op: nuevoOp() };
   dspPintar(); dspCargar(false); }
 function dspCargar(conservar){ var d0 = DP, f0 = DP.fecha; d0.cargando = true;
   leer('appDspTabla', [d0.id, f0], function(d){ if (DP !== d0 || d0.fecha !== f0) return; d0.cargando = false; var selAnt = d0.sel, inc = d0.incl; d0.datos = d;
@@ -1346,7 +1346,7 @@ function dspEntFila(k){ var f = DP.datos.filas[k]; return Math.round((f.monto - 
 function dspAbCred(c, salvoK, salvoJ){ var s = 0; Object.keys(DP.abonos).forEach(function(k){ (DP.abonos[k] || []).forEach(function(ab, j){ if (ab.cred === c && !(+k === salvoK && j === salvoJ)) s += ab.monto; }); }); return Math.round(s * 100) / 100; }
 // Si sale de una sola cuenta, esa cuenta se ajusta sola a lo que se entrega
 function dspTotales(){ var x = dspX(); if (!x || !DP.datos) return; var ent = Math.round((x.monto - dspDescTotal() - dspAbTotal()) * 100) / 100;
-  var us = ['ef','bb','nu'].filter(function(k){ return num(DP[k]) > 0; }); if (us.length <= 1) { var kk = us[0] || 'bb'; ['ef','bb','nu'].forEach(function(z){ DP[z] = z === kk ? (Math.max(0, ent) || '') : ''; }); } }
+  var us = ['ef','bb','nu','fo'].filter(function(k){ return num(DP[k]) > 0; }); if (us.length <= 1) { var kk = us[0] || 'bb'; ['ef','bb','nu','fo'].forEach(function(z){ DP[z] = z === kk ? (Math.max(0, ent) || '') : ''; }); } }
 function dspPintar(){ var d = DP, x = dspX(); if (!d || !x) return;
   var h = '<div class="w"><button class="back" onclick="history.back()">← Dispersar</button><div class="big">' + esc(d.id) + ' · ' + esc(corto(x.nombre)) + '</div>' +
     '<div><span class="chip">' + (x.modalidad === 'GRUPAL' ? 'GRUPAL' : esc(x.tipo || 'INDIVIDUAL')) + ' ' + m(x.monto) + '</span><span class="chip g">' + x.plazo + ' ' + esc(String(x.frecuencia || '').toLowerCase()) + '</span><span class="chip g">firmó ' + esc(x.firma) + '</span></div>' +
@@ -1378,16 +1378,16 @@ function dspPintar(){ var d = DP, x = dspX(); if (!d || !x) return;
   var fuera = a && a.confiable ? (a.personas || []).filter(function(p){ return p.fila < 0; }) : [];
   if (fuera.length) h += '<p class="mini" style="margin-top:8px;"><b>No entraron al grupo nuevo:</b> ' + fuera.map(function(p){ return esc(corto(p.nombre)) + (p.total > 0 ? ' (debe ' + m(p.total) + ', queda pendiente en ' + esc(a.id) + ')' : ' (✓ ya pagó)'); }).join(' · ') + '</p>';
   if (!d.cons) h += '<div id="d4" style="display:none;"><h2 class="sec" id="d4T">Cuotas que se descuentan</h2><p class="mini" style="margin:-6px 0 6px;">Se pagan con lo que se le descuenta de la entrega: no sale ni entra del banco.</p><div id="d4P"></div></div>';
-  h += '<h2 class="sec">3 · Cuenta a devengar</h2><p class="mini" style="margin:-6px 0 6px;">¿de qué cuenta sale lo que se entrega?</p><div class="grid2">' + [['ef','Efectivo'],['bb','BBVA'],['nu','NU']].map(function(c){ return '<label class="fld">' + c[1] + '<input type="number" inputmode="decimal" id="d_' + c[0] + '" value="' + esc(DP[c[0]]) + '" oninput="DP.' + c[0] + '=this.value;dspPie()"></label>'; }).join('') + '</div>' +
+  h += '<h2 class="sec">3 · Cuenta a devengar</h2><p class="mini" style="margin:-6px 0 6px;">¿de qué cuenta sale lo que se entrega?</p><div class="grid2">' + [['ef','Efectivo'],['bb','BBVA'],['nu','NU'],['fo','Fondeadora']].map(function(c){ return '<label class="fld">' + c[1] + '<input type="number" inputmode="decimal" id="d_' + c[0] + '" value="' + esc(DP[c[0]]) + '" oninput="DP.' + c[0] + '=this.value;dspPie()"></label>'; }).join('') + '</div>' +
     '<label class="op" style="margin-top:10px;"><input type="checkbox"' + (DP.intS ? ' checked' : '') + ' onchange="DP.intS=this.checked;dspPintar()"><span>Una parte sale de los intereses<small>si no, todo sale de capital</small></span></label>' +
-    (DP.intS ? '<div class="grid2">' + [['iEf','Intereses de Efectivo'],['iBb','Intereses de BBVA'],['iNu','Intereses de NU']].map(function(c){ return '<label class="fld">' + c[1] + '<input type="number" inputmode="decimal" value="' + esc(DP[c[0]]) + '" oninput="DP.' + c[0] + '=this.value;dspPie()"></label>'; }).join('') + '</div>' : '') +
+    (DP.intS ? '<div class="grid2">' + [['iEf','Intereses de Efectivo'],['iBb','Intereses de BBVA'],['iNu','Intereses de NU'],['iFo','Intereses de Fondeadora']].map(function(c){ return '<label class="fld">' + c[1] + '<input type="number" inputmode="decimal" value="' + esc(DP[c[0]]) + '" oninput="DP.' + c[0] + '=this.value;dspPie()"></label>'; }).join('') + '</div>' : '') +
     '<div class="grid2"><label class="fld">Referencia (opcional)<input value="' + esc(DP.ref) + '" oninput="DP.ref=this.value"></label><label class="fld">Nota (opcional)<input value="' + esc(DP.nota) + '" oninput="DP.nota=this.value"></label></div>' +
     '<div id="dPie" class="aviso ok" style="margin-top:12px;"></div><button class="btn bp" id="dBtn" onclick="dspGuardar()">💸 Confirmar dispersión</button>' +
     '<button class="btn" style="background:none;color:var(--bad);" onclick="dspCancelar()">Cancelar este crédito…</button>';
   var y = $('panel').style.display === 'block' ? $('panel').scrollTop : 0; abrirPanel(h + '</div>'); $('panel').scrollTop = y; dspPie(); }
 function dspIncl(k, on){ (dspDebeFila(k) || []).forEach(function(p){ if (on) DP.incl[p.id] = true; else delete DP.incl[p.id]; }); dspTotales(); dspPintar(); }
-function dspPie(){ var el = $('dPie'), x = dspX(); if (!el || !x || !DP.datos) return; var a = dspAnt(), desc = dspDescTotal(), ab = dspAbTotal(), sale = num(DP.ef) + num(DP.bb) + num(DP.nu), dif = Math.round((x.monto - desc - ab - sale) * 100) / 100, L = [];
-  ['ef','bb','nu'].forEach(function(k){ var i = $('d_' + k); if (i && document.activeElement !== i) i.value = DP[k]; });
+function dspPie(){ var el = $('dPie'), x = dspX(); if (!el || !x || !DP.datos) return; var a = dspAnt(), desc = dspDescTotal(), ab = dspAbTotal(), sale = num(DP.ef) + num(DP.bb) + num(DP.nu) + num(DP.fo), dif = Math.round((x.monto - desc - ab - sale) * 100) / 100, L = [];
+  ['ef','bb','nu','fo'].forEach(function(k){ var i = $('d_' + k); if (i && document.activeElement !== i) i.value = DP[k]; });
   L.push('<b>Sale del banco/caja: ' + m(sale) + '</b>' + (Math.abs(dif) > 1 ? ' · <span class="mal">' + (dif > 0 ? 'faltan ' + m(dif) : 'sobran ' + m(-dif)) + ' para cuadrar ' + m(x.monto) + '</span>' : ' ✓ cuadra'));
   if (DP.cons) L.push(m(desc) + ' son el saldo de ' + esc(x.consol) + ' (consolidación): no salen de caja');
   else if (a && desc > 0) L.push(Math.abs(desc - a.total) <= 2 ? esc(a.id) + ' queda <b>LIQUIDADO por renovación</b> (' + m(desc) + ')' : esc(a.id) + ': se descuentan ' + m(desc) + '; le quedan ' + m(a.total - desc));
@@ -1399,7 +1399,7 @@ function dspPie(){ var el = $('dPie'), x = dspX(); if (!el || !x || !DP.datos) r
 /* === PASO A QUE CUENTA ENTRA (21/11/2026) === */
 // Vista del paso "¿A qué cuenta entra lo que liquida CR-xxxx?": recibo de cada crédito que se paga y cómo queda en caja.
 // P = dspPreviewCaja(...), cta = 'BBVA' | 'EFECTIVO' | 'NU', sal = { EFECTIVO, BBVA, NU } (lo que sale de cada cuenta), idN = crédito nuevo
-function p4Def(sal){ var e = Number(sal.EFECTIVO) || 0, b = Number(sal.BBVA) || 0, u = Number(sal.NU) || 0; return u > b && u >= e ? 'NU' : (e > b && e > u ? 'EFECTIVO' : 'BBVA'); }
+function p4Def(sal){ var k = 'BBVA'; ['EFECTIVO','NU','FONDEADORA'].forEach(function(c){ if ((Number(sal[c]) || 0) > (Number(sal[k]) || 0)) k = c; }); return k; }   // 22/12/2026: + Fondeadora
 function p4Items(ant, monto, abonos, aprox){ var L = [], ix = {};
   if (ant && Number(monto) > 0) { L.push({ cred: ant, monto: Math.round(Number(monto) * 100) / 100, aprox: !!aprox }); ix[ant] = 0; }
   (abonos || []).forEach(function(a){ if (!a || !a.cred || !(Number(a.monto) > 0)) return; if (ix[a.cred] == null) { ix[a.cred] = L.length; L.push({ cred: a.cred, monto: 0, de: [] }); } var it = L[ix[a.cred]]; it.monto = Math.round((it.monto + Number(a.monto)) * 100) / 100; if (a.quien) (it.de = it.de || []).push({ n: a.quien, m: Math.round(Number(a.monto) * 100) / 100 }); });
@@ -1411,9 +1411,9 @@ function p4Html(P, cta, sal, idN, items){
   var pm = function(v){ var x = Math.round(Number(v) || 0); return (x < 0 ? '−$' : '$') + Math.abs(x).toLocaleString('es-MX'); };
   var pe = function(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var tt = function(t){ return String(t || '').toLowerCase().replace(/(^|\s)(\S)/g, function(a, b, c){ return b + c.toUpperCase(); }); };
-  var nomC = { EFECTIVO: 'Efectivo', BBVA: 'BBVA', NU: 'NU' }, ren = 0, int = 0;
+  var nomC = { EFECTIVO: 'Efectivo', BBVA: 'BBVA', NU: 'NU', FONDEADORA: 'Fondeadora' }, ren = 0, int = 0;
   P.forEach(function(p){ ren += Number(p.total) || 0; int += Number(p.interes) || 0; });
-  var sc = Number(sal[cta]) || 0, otras = ['EFECTIVO', 'BBVA', 'NU'].filter(function(k){ return k !== cta && (Number(sal[k]) || 0) > 0; });
+  var sc = Number(sal[cta]) || 0, otras = ['EFECTIVO', 'BBVA', 'NU', 'FONDEADORA'].filter(function(k){ return k !== cta && (Number(sal[k]) || 0) > 0; });
   var R = 'text-align:right;white-space:nowrap;padding:3px 0;', B = 'border-top:1.5px solid #333;padding-top:4px;';
   var h = '';
   P.forEach(function(p){ var cu = p.cuotas || [], ver = cu.slice(0, 6);
@@ -1431,7 +1431,7 @@ function p4Html(P, cta, sal, idN, items){
 /* === fin PASO A QUE CUENTA ENTRA === */
 
 var P4A = { key: '', prev: null, t: null };
-function dspP4Sal(){ return { EFECTIVO: num(DP.ef), BBVA: num(DP.bb), NU: num(DP.nu) }; }
+function dspP4Sal(){ return { EFECTIVO: num(DP.ef), BBVA: num(DP.bb), NU: num(DP.nu), FONDEADORA: num(DP.fo) }; }
 function dspP4(){ var el = $('d4'); if (!el || !DP || !DP.datos || DP.cons) return; var a = dspAnt(), desc = dspDescTotal(), ab = [];
   DP.datos.filas.forEach(function(f, k){ (DP.abonos[k] || []).forEach(function(q){ ab.push({ cred: q.cred, monto: q.monto, quien: primer(f.nombre) }); }); });
   var ant = a && desc > 0 ? a.id : '', L = p4Items(ant, desc, ab, !!(a && a.grupo && desc < a.total - 2));
@@ -1442,20 +1442,20 @@ function dspP4(){ var el = $('d4'); if (!el || !DP || !DP.datos || DP.cons) retu
     P4A.t = setTimeout(function(){ leer('appDspPreview', [L], function(r){ if (P4A.key !== key) return; P4A.prev = r || []; P4A.items = L; dspP4Pintar(); }, function(e){ if (P4A.key === key) $('d4P').innerHTML = '<div class="aviso r">' + esc(e.message || e) + '</div>'; }); }, 350);
   } else dspP4Pintar(); }
 function dspP4Pintar(){ if (!$('d4P') || !P4A.prev) return; $('d4P').innerHTML = p4Html(P4A.prev, '', dspP4Sal(), DP.id, P4A.items); }
-function dspCtaRen(){ if (DP.ctaRen) return DP.ctaRen; var e = num(DP.ef), b = num(DP.bb), u = num(DP.nu); return u > b && u >= e ? 'NU' : (e > b && e > u ? 'EFECTIVO' : 'BBVA'); }
-function dspGuardar(){ var d = DP, x = dspX(), a = dspAnt(), desc = dspDescTotal(), ab = dspAbTotal(), s = num(d.ef) + num(d.bb) + num(d.nu) + desc + ab;
+function dspCtaRen(){ if (DP.ctaRen) return DP.ctaRen; return p4Def(dspP4Sal()); }
+function dspGuardar(){ var d = DP, x = dspX(), a = dspAnt(), desc = dspDescTotal(), ab = dspAbTotal(), s = num(d.ef) + num(d.bb) + num(d.nu) + num(d.fo) + desc + ab;
   var neg = d.datos.filas.filter(function(f, k){ return dspEntFila(k) < -0.5; }); if (neg.length) { alert('A ' + neg.map(function(f){ return primer(f.nombre); }).join(', ') + ' se le descuenta más de lo que le toca. Quita una palomita o baja un abono.'); return; }
   if (a && !a.confiable && desc > a.total + 1) { alert('El descuento es mayor a lo que debe ' + a.id + ' (' + m(a.total) + ').'); return; }
   if (Math.abs(s - x.monto) > 1) { alert('No cuadra con el monto del crédito (' + m(x.monto) + ').'); return; }
-  if (d.intS && [['ef','iEf'],['bb','iBb'],['nu','iNu']].some(function(q){ return num(d[q[1]]) > num(d[q[0]]) + 0.5; })) { alert('Lo que sale de intereses no puede ser más que lo que sale de esa cuenta.'); return; }
+  if (d.intS && [['ef','iEf'],['bb','iBb'],['nu','iNu'],['fo','iFo']].some(function(q){ return num(d[q[1]]) > num(d[q[0]]) + 0.5; })) { alert('Lo que sale de intereses no puede ser más que lo que sale de esa cuenta.'); return; }
   var abonos = [], desg = [];
   d.datos.filas.forEach(function(f, k){ (d.abonos[k] || []).forEach(function(q){ abonos.push({ cred: q.cred, monto: q.monto, persona: tit(f.nombre), pid: f.id }); });
     desg.push({ id: f.id, nombre: f.nombre, autorizado: f.monto, desc: dspDescFila(k), anterior: a ? a.id : '', abonos: (d.abonos[k] || []).map(function(q){ return { cred: q.cred, monto: q.monto }; }), entrega: dspEntFila(k) }); });
   var porP = (a && a.grupo && a.confiable && desc > 0) ? Object.keys(d.incl) : undefined;
-  if (!confirm('¿Confirmar que ya se entregó el dinero de ' + d.id + '?\n\nSale del banco/caja: ' + m(num(d.ef) + num(d.bb) + num(d.nu)) + '\n' + $('dPie').innerText.split('\n').slice(1).join('\n') + (!d.cons && desc + ab > 0 ? '\nLo descontado (' + m(desc + ab) + ') paga cuotas: no sale del banco.' : ''))) return;
+  if (!confirm('¿Confirmar que ya se entregó el dinero de ' + d.id + '?\n\nSale del banco/caja: ' + m(num(d.ef) + num(d.bb) + num(d.nu) + num(d.fo)) + '\n' + $('dPie').innerText.split('\n').slice(1).join('\n') + (!d.cons && desc + ab > 0 ? '\nLo descontado (' + m(desc + ab) + ') paga cuotas: no sale del banco.' : ''))) return;
   var b = $('dBtn'); b.disabled = true; b.textContent = 'Dispersando… no cierres la app';
-  escribir('appDspDispersar', [d.id, { fecha: d.fecha, efectivo: d.ef, bbva: d.bb, nu: d.nu, renovacion: desc || '', anterior: d.cons ? 'CONSOLIDACION' : (a && desc > 0 ? a.id : ''), porPersona: d.cons ? undefined : porP, abonos: d.cons ? [] : abonos,
-      esperado: { deudas: d.cons ? {} : d.deudas, anterior: !d.cons && a && desc > 0 ? a.total : 0 }, desglose: d.cons ? [] : desg, referencia: d.ref, nota: d.nota, intEfectivo: d.intS ? d.iEf : '', intBbva: d.intS ? d.iBb : '', intNu: d.intS ? d.iNu : '', cuentaRenovacion: '' }],
+  escribir('appDspDispersar', [d.id, { fecha: d.fecha, efectivo: d.ef, bbva: d.bb, nu: d.nu, fondeadora: d.fo, renovacion: desc || '', anterior: d.cons ? 'CONSOLIDACION' : (a && desc > 0 ? a.id : ''), porPersona: d.cons ? undefined : porP, abonos: d.cons ? [] : abonos,
+      esperado: { deudas: d.cons ? {} : d.deudas, anterior: !d.cons && a && desc > 0 ? a.total : 0 }, desglose: d.cons ? [] : desg, referencia: d.ref, nota: d.nota, intEfectivo: d.intS ? d.iEf : '', intBbva: d.intS ? d.iBb : '', intNu: d.intS ? d.iNu : '', intFondeadora: d.intS ? d.iFo : '', cuentaRenovacion: '' }],
     function(r){ DP = null; DL = null; R = null; guardarLocal('ic_app_res', ''); abrirPanel('<div class="w"><div class="big">✅ ' + esc(d.id) + ' dispersado</div>' + ((r.avisos || []).length ? '<div class="aviso a">' + r.avisos.map(esc).join('<br>') + '</div>' : '') + (r.repetido ? '<div class="aviso ok">(ya se había dispersado: no se repitió)</div>' : '') + '<button class="btn bp" onclick="cerrarPanel();cargar()">Listo</button></div>'); },
     function(e){ b.disabled = false; b.textContent = '💸 Confirmar dispersión'; if (/^CAMBIO\|/.test(e.message)) { alert(e.message.replace(/^CAMBIO\|/, '') + '\n\nVuelvo a cargar la tabla.'); DP.datos = null; DP.op = nuevoOp(); dspCargar(true); dspPintar(); return; } alert(e.message); }, d.op); }
 function dspCancelar(){ var mot = prompt('¿Por qué se cancela ' + DP.id + '? (el crédito queda CANCELADO; se puede reactivar desde la computadora)'); if (!mot || mot.trim().length < 4) return;
@@ -1713,7 +1713,7 @@ function lbDias(){ var r = LB.r; if (!r) return ''; var q = norm(LB.q || ''), GR
   if (r.totalDias > (r.dias || []).length) h += '<button class="btn bs" onclick="lbMas()">⬇ Ver 7 días antes</button>';
   return h; }
 function vMovs(){ cajaCargar(false); var h = '<div class="w">' + cabeza('Movimientos de caja') + '<button class="btn bp" style="margin-top:0;" onclick="movAbrir()">＋ Registrar movimiento</button>';
-  h += '<div class="seg" style="margin-top:10px;">' + ['BBVA', 'EFECTIVO', 'NU'].map(function(k){ return '<button class="' + (LB.cuenta === k ? 'on' : '') + '" onclick="lbCuenta(\'' + k + '\')">' + k + '</button>'; }).join('') + '</div>';
+  h += '<div class="seg" style="margin-top:10px;">' + ['BBVA', 'EFECTIVO', 'NU', 'FONDEADORA'].map(function(k){ return '<button class="' + (LB.cuenta === k ? 'on' : '') + '" onclick="lbCuenta(\'' + k + '\')">' + k + '</button>'; }).join('') + '</div>';
   if (!LB.r && !LB.err && !LB.cargando) lbCargar();
   if (LB.err) h += '<div class="aviso r">' + esc(LB.err) + '</div><button class="btn bs" onclick="LB.err=\'\';LB.r=null;vMovs()">Reintentar</button>';
   else if (!LB.r) h += cargando('Trayendo los movimientos de ' + LB.cuenta + '…');
@@ -1727,7 +1727,7 @@ function vMovs(){ cajaCargar(false); var h = '<div class="w">' + cabeza('Movimie
 function movBorrar(id){ if (!confirm('¿Eliminar el movimiento ' + id + '? Queda en el registro de eliminaciones.')) return; escribir('appCajaEliminar', [id], function(){ CX = null; LB.r = null; cajaCargar(true); cargar(); }); }
 var MV = null;
 function movAbrir(){ cajaCargar(false); MV = { tipo: 'GASTO', fecha: hoyIso(), origen: 'BBVA', destino: 'EFECTIVO', monto: '', concepto: '', categoria: '', clasif: 'COMPANIA', bolsa: 'INTERES', idOrigen: '', ajuste: 'SUMA', op: nuevoOp() }; movPintar(); }
-function movPintar(){ var v = MV, t = v.tipo, ctas = ['EFECTIVO','BBVA','NU'], cats = (CX && CX.categorias) || [], pers = (CX && CX.categoriasPers) || [], ors = (CX && CX.origenes) || [];
+function movPintar(){ var v = MV, t = v.tipo, ctas = ['EFECTIVO','BBVA','NU','FONDEADORA'], cats = (CX && CX.categorias) || [], pers = (CX && CX.categoriasPers) || [], ors = (CX && CX.origenes) || [];
   var sel = function(k, L, lab){ return '<label class="fld">' + lab + '<select onchange="MV.' + k + '=this.value;movPintar()">' + L.map(function(o){ var val = typeof o === 'string' ? o : o[0], txt = typeof o === 'string' ? o : o[1]; return '<option value="' + esc(val) + '"' + (String(v[k]) === String(val) ? ' selected' : '') + '>' + esc(txt) + '</option>'; }).join('') + '</select></label>'; };
   var h = '<div class="w"><button class="back" onclick="history.back()">← Caja</button><div class="big">Movimiento de caja</div>' + sel('tipo', Object.keys(MT).map(function(k){ return [k, MT[k]]; }), 'Tipo');
   var usaO = ['GASTO','TRASPASO','RETIRO','RENDIMIENTO','REINVERSION'].indexOf(t) >= 0 || (t === 'AJUSTE' && v.ajuste === 'RESTA'), usaD = ['TRASPASO','APORTACION','CONTEO'].indexOf(t) >= 0 || (t === 'AJUSTE' && v.ajuste === 'SUMA');
