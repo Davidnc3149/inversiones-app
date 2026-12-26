@@ -334,7 +334,7 @@ function vHoy(){
 function kDet(cual){ var el = $('kdet'); if (!el || !R) return; if (el.dataset.k === cual) { el.innerHTML = ''; el.dataset.k = ''; return; } el.dataset.k = cual;
   var K = R.kpi || {}, CT = R.ct, f = function(t, v, b){ return '<div class="dato"><span>' + t + '</span>' + (b ? '<b>' + v + '</b>' : '<span>' + v + '</span>') + '</div>'; }, h = '';
   if (cual === 'ct' && CT) h = '<h2 class="sec">Capital total</h2>' + f('Capital total', m(CT.total), true) + f('Capital colocado (cartera viva)', m(CT.colocado)) + f('Capital en cuentas (Efvo · BBVA · NU · Fondeadora)', m(CT.caja)) +
-    f('Meta', m(CT.meta)) + f(CT.total < CT.meta ? 'Falta para la meta' : 'Arriba de la meta', m(Math.abs(CT.meta - CT.total)), true) + f('Intereses en cuentas (no cuentan aquí)', m(CT.interesCaja));
+    f('Meta', m(CT.meta) + (CT.aportado ? ' (' + m(CT.meta - CT.aportado) + ' + aportaciones ' + m(CT.aportado) + ')' : '')) + f(CT.total < CT.meta ? 'Falta para la meta' : 'Arriba de la meta', m(Math.abs(CT.meta - CT.total)), true) + f('Intereses en cuentas (no cuentan aquí)', m(CT.interesCaja));
   if (cual === 'cv') { var T = {}; (R.tipos || []).forEach(function(t){ T[t.clave] = t; });
     h = '<h2 class="sec">Cartera viva</h2>' + f('Capital colocado', m(K.capital), true) + f('Por cobrar (capital + interés)', m(K.porCobrar)) + f('Interés por cobrar', m((K.porCobrar || 0) - (K.capital || 0))) +
       [['GRUPAL','Grupales'],['COMPUESTO','Ind. compuesto'],['SIMPLE','Ind. simple']].map(function(x){ var t = T[x[0]] || {}; return f(x[1] + ' · ' + (t.n || 0), m(t.capital)); }).join('') +
