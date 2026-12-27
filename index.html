@@ -231,7 +231,7 @@ function cargarResumen(forzar){
     function(e){ cargarResumen._va = false; if (sesionMala(e)) return; if (R) { R._error = e.message; if (TAB === 'hoy') pintar(); } }); }
 
 // ---------- navegación: abajo los 5 de diario, arriba ☰ todos los módulos ----------
-var GRUPO_TAB = { revisar: 'creditos', nuevo: 'creditos', modificar: 'creditos', dispersar: 'creditos', reportes: 'creditos', movs: 'caja', proy: 'caja', prom: 'cobrar' };
+var GRUPO_TAB = { revisar: 'creditos', nuevo: 'creditos', modificar: 'creditos', dispersar: 'creditos', reportes: 'creditos', movs: 'caja', proy: 'caja', presu: 'caja', prom: 'cobrar' };
 function tabs(){ return adm() ? [['hoy','☀️','Hoy'],['cobrar','💬','Cobrar'],['pagos','💵','Pagos'],['creditos','👥','Créditos'],['caja','📊','Caja']] : [['hoy','☀️','Hoy'],['cobrar','💬','Cobrar'],['creditos','👥','Créditos'],['reportes','📄','Reporte']].concat(sup() ? [['tablero','📊','Tablero']] : []).map(function(t){ return sup() && t[0] === 'hoy' ? ['hoy','📋','Estatus'] : t; }); }   // 14/12/2026: el supervisor ve Estatus en lugar de Hoy
 function pintarNav(){ var n = $('nav'), on = GRUPO_TAB[TAB] || TAB; if (!adm() && TAB === 'reportes') on = 'reportes'; n.style.display = 'grid'; n.innerHTML = tabs().map(function(t){ return '<button class="' + (on === t[0] ? 'on' : '') + '" onclick="ir(\'' + t[0] + '\')"><b>' + t[1] + '</b>' + t[2] + '</button>'; }).join(''); }
 function ir(t, sub){ TAB = t; if (sub) { if (t === 'pagos') SEGP = sub; } menu(false); cerrarPanel(); pintarNav(); pintar(); window.scrollTo(0, 0); }
@@ -243,7 +243,7 @@ function menuItems(){
     '<div class="dg">Créditos</div>' + it('creditos', '👥', 'Cartera') + it('revisar', '🔎', 'Revisar personas') + it('nuevo', '➕', 'Nuevo crédito') + it('modificar', '✏️', 'Modificar crédito') + it('dispersar', '💸', 'Dispersar', '', nD) +
     '<div class="dg">Pagos</div>' + it('pagos', '💵', 'Registrar pago', 'reg') + it('pagos', '↩️', 'Modificar / anular pago', 'corr') +
     '<div class="dg">Cobranza</div>' + it('cobrar', '💬', 'Mensajes del día', '', nA) + it('prom', '📋', 'Cobranza por promotor') +
-    '<div class="dg">Caja</div>' + it('caja', '📊', 'Saldos y dashboard') + it('movs', '🔁', 'Movimientos de caja') +
+    '<div class="dg">Caja</div>' + it('caja', '📊', 'Saldos y dashboard') + it('movs', '🔁', 'Movimientos de caja') + it('presu', '💰', 'Presupuesto') +
     '<div class="dg">Reportes</div>' + it('proy', '📈', 'Proyectado vs cobrado') + it('reportes', '📄', 'Reporte de un crédito');
 }
 function menu(on){ var d = $('drw'); if (!d) return; if (!on) { d.className = 'drw'; return; }
@@ -255,7 +255,7 @@ function cabeza(sub){ var f = new Date(D.hoy + 'T12:00:00');
     '<button class="yo" onclick="cargar()" title="Actualizar">↻</button><button class="yo" onclick="menu(true)">' + esc(primer(D.yo.nombre)) + '</button></div>' +
     (D._cargando ? '<div class="aviso ok" style="display:flex;gap:8px;align-items:center;"><span class="spin" style="width:14px;height:14px;border-width:2px;"></span>Actualizando… (estos datos son de las ' + esc(D._hora || '') + ')</div>' : '') +
     (!D._cargando && D._viejo ? '<div class="aviso a">Sin conexión: estos datos son de las ' + esc(D._hora || '') + '. Toca ↻ cuando tengas señal.</div>' : ''); }
-function pintar(){ if (!D) return; var V = { tablero: function(){ vTablero(); }, pagosd: vPagosD, vencd: vVencD, hoy: vHoy, creditos: vCreditos, cobrar: vCobrar, pagos: vPagos, caja: vCaja, movs: vMovs, proy: vProy, prom: vProm, dispersar: vDispersar, revisar: vRevisar, nuevo: vNuevo, modificar: vModificar, reportes: vReportes };
+function pintar(){ if (!D) return; var V = { tablero: function(){ vTablero(); }, pagosd: vPagosD, vencd: vVencD, hoy: vHoy, creditos: vCreditos, cobrar: vCobrar, pagos: vPagos, caja: vCaja, movs: vMovs, proy: vProy, presu: vPresu, prom: vProm, dispersar: vDispersar, revisar: vRevisar, nuevo: vNuevo, modificar: vModificar, reportes: vReportes };
   if (!adm() && ['hoy', 'creditos', 'cobrar', 'reportes', 'prom'].concat(sup() ? ['tablero', 'pagosd', 'vencd'] : []).indexOf(TAB) < 0) TAB = 'hoy';
   // 15/11/2026: si estabas escribiendo (buscador, bloque de nuevo crédito) y llegan datos nuevos, no se cierra el teclado
   var ae = document.activeElement, fx = null; if (ae && $('app').contains(ae) && /^(INPUT|TEXTAREA)$/.test(ae.tagName)) { var all = $('app').querySelectorAll('input,textarea'); fx = { i: Array.prototype.indexOf.call(all, ae), id: ae.id, v: ae.value, a: ae.selectionStart, b: ae.selectionEnd }; }
@@ -1805,6 +1805,71 @@ function pyRango(q){ var h = new Date(); h.setHours(0, 0, 0, 0); var a = new Dat
   PY.r = q; PY.a = n8(a); PY.b = n8(b);
   if (q === 'TODO') { var ds = R && R.proy && R.proy.desde ? R.proy.desde.split('-') : null; PY.a = ds ? +ds.join('') : 0; PY.b = n8(h); }
   PY.caja = ''; pintar(); }
+// 27/12/2026 — PRESUPUESTO: como la hoja GASTOS de Giovanni (OPERATIVOS / PERSONALES, proyectado vs real por mes).
+// Lo proyectado se captura en el archivo "Presupuesto IC"; lo real sale solo de Movimientos de caja. Solo administradores.
+var PRE = null;
+function presuCargar(fz){ if (PRE && PRE.d && !fz) return; PRE = PRE || { m: '', abierto: '' }; PRE.cargando = true; PRE.err = '';
+  leer('appPresupuesto', [], function(r){ PRE.d = r; PRE.cargando = false; if (!PRE.m) PRE.m = r.hoy; if (TAB === 'presu') pintar(); },
+    function(e){ PRE.cargando = false; PRE.err = e.message; if (TAB === 'presu') pintar(); }); }
+function presuMes(d){ var M = PRE.d.meses, i = M.findIndex(function(x){ return x.k === PRE.m; }); i = Math.max(0, Math.min(M.length - 1, (i < 0 ? 0 : i) + d)); PRE.m = M[i].k; PRE.abierto = ''; pintar(); }
+function presuAbrir(k){ PRE.abierto = PRE.abierto === k ? '' : k; pintar(); }
+function presuTxtMes(k){ var M = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'], p = String(k || '').split('-'); return p.length === 2 ? M[+p[1] - 1] + ' ' + p[0] : String(k || ''); }
+function vPresu(){
+  var h = '<div class="w">' + cabeza('Presupuesto');
+  if (!adm()) { $('app').innerHTML = h + '<div class="aviso r">Solo administradores.</div></div>'; return; }
+  if (!PRE || !PRE.d) { presuCargar(false); $('app').innerHTML = h + (PRE && PRE.err ? '<div class="aviso r">' + esc(PRE.err) + '</div><button class="btn bs" onclick="presuCargar(true)">Reintentar</button>' : cargando('Trayendo el presupuesto…')) + '</div>'; return; }
+  var Dp = PRE.d, k = PRE.m, M = Dp.meses, mi = M.findIndex(function(x){ return x.k === k; }), mt = mi >= 0 ? M[mi].t : k, pasado = k <= Dp.hoy;
+  var nom = { OPERATIVOS: 'Operativos', PERSONALES: 'Personales (Giovanni)' }, tot = {};
+  h += '<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;"><button class="btn bs" style="width:auto;margin:0;padding:0 14px;" onclick="presuMes(-1)">‹</button>' +
+    '<div style="flex:1;text-align:center;font-weight:700;font-size:16px;">' + esc(mt) + (k === Dp.hoy ? ' <span class="n">este mes</span>' : '') + '</div>' +
+    '<button class="btn bs" style="width:auto;margin:0;padding:0 14px;" onclick="presuMes(1)">›</button></div>';
+  var grupos = ['OPERATIVOS', 'PERSONALES'];
+  Dp.conceptos.forEach(function(c){ if (grupos.indexOf(c.g) < 0) grupos.push(c.g); });
+  var cuerpo = '';
+  grupos.forEach(function(g){
+    var L = Dp.conceptos.filter(function(c){ return c.g === g; }); if (!L.length) return;
+    var tp = 0, tr = 0, filas = '';
+    L.forEach(function(c){
+      var p = c.proy[k] || 0, r = c.real[k] || 0; tp += p; tr += r;
+      if (!p && !r && !c.fijo) return;
+      var kk = g + '|' + c.c, est = '', col = '';
+      if (c.fijo && p && !r && pasado) { est = '<span class="chip a" style="font-size:10.5px;">sin registrar</span>'; col = 'var(--warn)'; }
+      else if (r > p * 1.1 + 1) col = 'var(--bad)';
+      else if (r && r <= p) col = 'var(--wa)';
+      var det = Dp.det[kk + '|' + k] || [];
+      filas += '<tr' + (det.length ? ' style="cursor:pointer;" onclick="presuAbrir(\'' + esc(kk).replace(/'/g, '') + '\')"' : '') + '><td>' + (det.length ? (PRE.abierto === kk ? '▾ ' : '▸ ') : '') + esc(c.c) + (c.inv ? ' <span style="color:var(--mu);font-size:11px;">(hoja INVERSIONES)</span>' : '') + (c.extra ? ' <span class="chip g" style="font-size:10px;">no está en la hoja</span>' : '') + '</td>' +
+        '<td class="r">' + (p ? m(p) : '–') + '</td><td class="r" style="font-weight:700;' + (col ? 'color:' + col + ';' : '') + '">' + (r ? m(r) : (est || '–')) + '</td></tr>';
+      if (PRE.abierto === kk) filas += '<tr><td colspan="3" style="background:var(--bg);font-size:12px;">' + det.map(function(x){ return '<div style="display:flex;gap:8px;padding:2px 0;"><span style="color:var(--mu);min-width:38px;">' + esc(x[0]) + '</span><span style="flex:1;">' + esc(x[2] || x[3] || '') + '</span><b>' + m(x[1]) + '</b></div>'; }).join('') + '</td></tr>';
+    });
+    tot[g] = { p: tp, r: tr };
+    cuerpo += '<h2 class="sec">' + esc(nom[g] || g) + '</h2><table class="cu"><tr><th>Concepto</th><th class="r">Proyectado</th><th class="r">Real</th></tr>' + filas +
+      '<tr><td style="font-weight:700;">Total</td><td class="r" style="font-weight:700;">' + m(tp) + '</td><td class="r" style="font-weight:700;' + (tr > tp * 1.1 + 1 ? 'color:var(--bad);' : '') + '">' + m(tr) + '</td></tr></table>';
+  });
+  var kp = function(t, x, cls){ x = x || { p: 0, r: 0 }; var d = x.r - x.p; return '<div class="k' + (cls || '') + '"><div class="t">' + t + '</div><div class="v">' + m(x.r) + '</div><div class="s">de ' + m(x.p) + (x.p || x.r ? ' · ' + (d > 0 ? '+' : '') + m(d) : '') + '</div></div>'; };
+  var pasa = function(x){ return x && x.r > x.p * 1.1 + 1 ? ' r' : ''; };
+  var tg = { p: 0, r: 0 }; Object.keys(tot).forEach(function(g){ tg.p += tot[g].p; tg.r += tot[g].r; });
+  h += '<div class="kpis">' + kp('Total del mes', tg, ' p') + kp('Operativos', tot.OPERATIVOS, pasa(tot.OPERATIVOS)) + kp('Personales', tot.PERSONALES, pasa(tot.PERSONALES)) + '</div>';
+  h += cuerpo;
+  // Inversionistas: lo que toca pagar este mes a cada uno y los avisos de devolución de capital (próximos 3 meses)
+  var I = Dp.inversiones || [], hoyI = M.findIndex(function(x){ return x.k === Dp.hoy; });
+  if (I.length) {
+    var tI = 0, fil = I.map(function(v){ var x = v.pagos[k] || 0; tI += x; return '<tr><td>' + esc(v.id) + (v.nombre ? ' · ' + esc(v.nombre) : '') + '<div style="font-size:11px;color:var(--mu);">capital ' + m(v.capital) + (v.fin ? ' · devolución ' + esc(presuTxtMes(v.fin)) : '') + '</div></td><td class="r">' + (x ? m(x) : '–') + '</td></tr>'; }).join('');
+    var av = I.filter(function(v){ var j = M.findIndex(function(x){ return x.k === v.fin; }); return j >= 0 && hoyI >= 0 && j - hoyI >= 0 && j - hoyI <= 3; });
+    h += '<h2 class="sec">Inversionistas<span class="n">' + m(I.reduce(function(s, v){ return s + v.capital; }, 0)) + ' de capital</span></h2>' +
+      av.map(function(v){ return '<div class="aviso a">⚠️ ' + esc(v.id + (v.nombre ? ' · ' + v.nombre : '')) + ': devolución de capital de <b>' + m(v.capital) + '</b> en ' + esc(presuTxtMes(v.fin)) + ' (¿se renueva o se devuelve?)</div>'; }).join('') +
+      '<table class="cu"><tr><th>Inversión</th><th class="r">Rendimiento a pagar</th></tr>' + fil + '<tr><td style="font-weight:700;">Total</td><td class="r" style="font-weight:700;">' + m(tI) + '</td></tr></table>';
+  }
+  var cp = (Dp.capital || {})[k];
+  if (cp && (cp.ap || cp.re)) h += '<h2 class="sec">Capital (no es gasto)</h2><div class="msg">' + cp.l.map(function(x){ return '<div class="dato"><span>' + esc(x[0]) + ' · ' + esc(x[2] || '') + '</span><span style="color:' + (x[1] < 0 ? 'var(--bad)' : 'var(--wa)') + ';font-weight:700;">' + (x[1] < 0 ? '−' : '+') + m(Math.abs(x[1])) + '</span></div>'; }).join('') + '</div>';
+  h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;">' + xlBtn('xlPresu()') + '<button class="btn bs" style="width:auto;margin:0;" onclick="window.open(PRE.d.url,\'_blank\')">✏️ Capturar lo proyectado</button><button class="btn bs" style="width:auto;margin:0;" onclick="presuCargar(true);pintar()">↻ Actualizar</button></div>' +
+    '<p style="font-size:12px;color:var(--mu);margin-top:10px;">Real = Movimientos de caja de ese mes según su categoría. Rojo: se pasó más de 10% · amarillo: gasto fijo sin registrar. Toca un concepto para ver sus movimientos.</p>';
+  $('app').innerHTML = h + '</div>';
+}
+function xlPresu(){ if (!PRE || !PRE.d) return; var Dp = PRE.d, M = Dp.meses;
+  var cols = [{ t: 'Grupo', w: 14 }, { t: 'Concepto', w: 30 }]; M.forEach(function(x){ cols.push({ t: x.t + ' proy.', n: 1, w: 13 }); cols.push({ t: x.t + ' real', n: 1, w: 13 }); });
+  var filas = Dp.conceptos.map(function(c){ var f = [c.g, c.c]; M.forEach(function(x){ f.push(c.proy[x.k] || 0); f.push(c.real[x.k] || 0); }); return f; });
+  var tot = ['', 'TOTAL']; M.forEach(function(x){ var sp = 0, sr = 0; Dp.conceptos.forEach(function(c){ sp += c.proy[x.k] || 0; sr += c.real[x.k] || 0; }); tot.push(sp); tot.push(sr); });
+  xlBajar('Presupuesto IC', 'Presupuesto', cols, filas, tot); }
 function vProy(){
   if (!PY) { PY = { base: 'V', r: 'MES', a: 0, b: 0, mod: '', fre: '', prom: '', ori: '', q: '', caja: '', ch: 'T' }; pyRango('MES'); return; }
   var h = '<div class="w">' + cabeza('Proyectado vs cobrado');
