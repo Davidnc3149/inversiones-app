@@ -454,10 +454,11 @@ function rcAccionApp(id, accion, n){ var c = credDe(id); if (!c) return; var x =
 function ficha(id){ var c = credDe(id); if (!c) return; FCB = null;
   // 28/12/2026: Sara y promotores → arriba la misma tarjeta de cobranza de Cobrar (mensaje, WhatsApp, moratorios, promesa, seguimiento)
   var cbH = '', cbX = null;
+  if (adm() && !c.porDispersar) { FCB = { id: c.id, modo: 'atr' }; CBF = true; try { cbH = '<div id="fcb" style="margin-top:10px;">' + segHtml({ idCred: c.id, nombre: c.nombre, falta: c.vencido, dias: c.diasAtraso, promotor: c.promNom ? tit(c.promNom) : '' }, 'F|seg|' + c.id) + '</div>'; } finally { CBF = false; } }   // 28/12/2026: el administrador ve y registra el seguimiento en la ficha
   if (!adm() && !c.porDispersar) { var Mm = D.mensajes || {}, md = c.vencido > 0 ? 'atr' : 'rec', Lm = md === 'atr' ? (Mm.atrasos || []) : (Mm.recordatorio || []);
     cbX = Lm.filter(function(z){ return String(z.idCred).toUpperCase() === c.id; })[0] || null;
     if (cbX) { FCB = { id: c.id, modo: md }; CBF = true; try { cbH = '<div id="fcb" style="margin-top:10px;">' + cbTarjeta(cbX, Lm.indexOf(cbX), 'F|' + md + '|' + cbX.idVenc, md, false) + '</div>'; } finally { CBF = false; } }
-    else if (sup()) { FCB = { id: c.id, modo: 'atr' }; CBF = true; try { cbH = '<div id="fcb" style="margin-top:10px;">' + segHtml({ idCred: c.id, nombre: c.nombre, falta: c.vencido, dias: c.diasAtraso, promotor: c.promNom ? tit(c.promNom) : '' }, 'F|seg|' + c.id) + '</div>'; } finally { CBF = false; } } }
+    else { FCB = { id: c.id, modo: 'atr' }; CBF = true; try { cbH = '<div id="fcb" style="margin-top:10px;">' + segHtml({ idCred: c.id, nombre: c.nombre, falta: c.vencido, dias: c.diasAtraso, promotor: c.promNom ? tit(c.promNom) : '' }, 'F|seg|' + c.id) + '</div>'; } finally { CBF = false; } } }
   var h = '<div class="w"><button class="back" onclick="history.back()">← Volver</button><div class="big">' + esc(tit(c.nombre)) + '</div>' +
     '<div><span class="chip">' + esc(c.id) + '</span><span class="chip g">' + (c.modalidad === 'GRUPAL' ? 'Grupal' : esc(tit(c.tipo || 'individual'))) + '</span>' +
     (c.vencido > 0 ? '<span class="chip r">' + c.cuotasVencidas + ' vencida(s) · ' + c.diasAtraso + ' días</span>' : '<span class="chip">al corriente</span>') + (c.riesgo ? '<span class="chip a">Riesgo ' + esc(c.riesgo) + '</span>' : '') + (c.porDispersar ? '<span class="chip a">por dispersar</span>' : '') + '</div>' +
@@ -662,10 +663,12 @@ function segPromNom(x){ var c = credDe(x.idCred) || {}; return x.promotor || c.p
 function segMsgProm(x){ var p = corto(tit(segPromNom(x)) || 'promotor').split(' ')[0];
   return 'Hola ' + p + ', te pido tu apoyo con ' + tit(x.nombre) + ' (' + x.idCred + '): debe ' + m(x.falta) + ' con ' + x.dias + ' día' + (x.dias === 1 ? '' : 's') + ' de atraso y no contesta mensajes ni llamadas. ¿Puedes contactarla o visitarla y me avisas qué te dice? Gracias. — ' + corto(D.yo.nombre); }
 function segHtml(x, ky){
-  if (!(sup() || adm()) || (cbM() !== 'atr' && !CBF)) return '';
+  if (cbM() !== 'atr' && !CBF) return '';
+  var ro = !(sup() || adm());   // 28/12/2026: el promotor ve el seguimiento, pero no registra
   var L = segL(x.idCred), ab = SEG_AB[ky], id = 'sg' + String(ky).replace(/[^A-Za-z0-9]/g, ''), tp = SEG_T[ky] || '', k2 = esc(ky).replace(/'/g, '');
   var h = '<div style="margin-top:8px;border-top:1px dashed var(--ln);padding-top:6px;"><button class="cbv" onclick="SEG_AB[\'' + k2 + '\']=' + (ab ? 0 : 1) + ';cbRe()">🗂 Seguimiento' + (L.length ? ' (' + L.length + ')' : '') + (ab ? ' ▴' : ' ▾') + '</button>';
   if (!ab) return h + '</div>';
+  if (!ro) {
   var pn = corto(tit(segPromNom(x)) || 'promotor').split(' ')[0];
   var ops = [['NO_AMBOS', '🚫 No contesta nada'], ['NO_LLAMADA', '📵 No contesta llamadas'], ['NO_MENSAJE', '💬 No contesta mensajes'], ['CONTESTO', '✅ Contestó'], ['INTERVENCION', '🙋 Pedir apoyo a ' + pn], ['VISITA', '🏠 Visita'], ['NOTA', '📝 Nota']];
   h += '<div class="mini" style="margin:4px 0;">¿Qué pasó?</div><div style="display:flex;flex-wrap:wrap;gap:6px;">' + ops.map(function(o){ var on = tp === o[0];
@@ -677,6 +680,7 @@ function segHtml(x, ky){
         '<button class="cbv" data-t="' + esc(tx) + '" onclick="intCopiar(this)">📋 Copiar</button></div>'; }
     h += '<textarea id="' + id + '" rows="2" maxlength="400" style="width:100%;margin-top:6px;resize:vertical;font:inherit;" placeholder="' + (tp === 'NOTA' ? 'Escribe la nota' : 'Detalle (opcional): a qué hora, a qué número, qué dijo…') + '" oninput="SEG_TX[\'' + k2 + '\']=this.value">' + esc(SEG_TX[ky] || '') + '</textarea>' +
       '<button class="btn bp" style="margin:6px 0 0;padding:9px 12px;width:100%;" onclick="this.disabled=true;this.textContent=\'Guardando…\';segGuardar(\'' + x.idCred + '\',\'' + k2 + '\',\'' + id + '\')">Guardar en el seguimiento</button>';
+  }
   }
   var idQ = esc(x.idCred).replace(/'/g, '');
   h += '<div style="margin-top:8px;">' + (L.length ? L.map(function(e, i){ return '<div style="display:flex;gap:8px;padding:5px 0;border-top:1px solid var(--ln);font-size:12px;"><span style="width:18px;text-align:center;">' + (SEG_IC[e[1]] || '•') + '</span><span style="flex:1;">' + esc(e[2]) +
@@ -698,7 +702,7 @@ function segGuardar(idCred, ky, id){
   }, function(e){ alert(e.message || e); vuelve(); });
 }
 // 28/12/2026: ✏️ editar / 🗑 borrar del seguimiento las gestiones y promesas (los mensajes enviados no). El supervisor solo lo suyo.
-function segPuede(e){ return !!e[4] && (adm() || norm(e[3]).trim() === norm(D.yo.nombre).trim()); }
+function segPuede(e){ return !!e[4] && (adm() || (sup() && norm(e[3]).trim() === norm(D.yo.nombre).trim())); }
 function segRepinta(){ cbRe(); }
 function segBorrar(id, i){ var e = segL(id)[i]; if (!e) return;
   if (!confirm('¿Borrar del seguimiento?\n\n' + e[2] + '\n\nNo se puede deshacer.')) return;
@@ -720,8 +724,8 @@ function segEdGuardar(id, i, btn){ var e = segL(id)[i]; if (!e) { cerrarModal();
 // 13/12/2026: 🤝 promesa de pago (supervisor y administradores) — se ve en la tarjeta y cuenta en el 📊 Tablero
 var PROM_AB = {};
 // 14/12/2026: último mensaje de cobranza que se le mandó (LOG_MENSAJES)
-function segLinea(id){ var g = segUlt(id); if (!g || !(sup() || adm())) return ''; return '<div class="dt" style="color:' + (g[1] === 'INTERVENCION' ? '#5b3f9e' : 'var(--bad)') + ';font-weight:600;">' + SEG_IC[g[1]] + ' ' + esc(g[2].split(':')[0]) + ' · ' + segCuando(g[0]) + '</div>'; }
-function ucHtml(id){ var u = (D.contacto || {})[String(id).toUpperCase()]; if (!u || !(sup() || adm())) return '';
+function segLinea(id){ var g = segUlt(id); if (!g) return ''; return '<div class="dt" style="color:' + (g[1] === 'INTERVENCION' ? '#5b3f9e' : 'var(--bad)') + ';font-weight:600;">' + SEG_IC[g[1]] + ' ' + esc(g[2].split(':')[0]) + ' · ' + segCuando(g[0]) + '</div>'; }
+function ucHtml(id){ var u = (D.contacto || {})[String(id).toUpperCase()]; if (!u) return '';
   return '<div class="dt">💬 Último mensaje: ' + (u.dias === 0 ? 'hoy' : (u.dias === 1 ? 'ayer' : 'hace ' + u.dias + ' días')) + ' · ' + esc(u.quien || '') + (u.n > 1 ? ' · ' + u.n + ' en 45 días' : '') + '</div>'; }
 function promTxt(pr, it){ var st = pr.estado || 'pendiente', q = pr.quien ? ' <span style="color:var(--mu);font-weight:600;">· ' + esc(String(pr.quien).replace(' (app)', '')) + '</span>' : '';
   if (st === 'incumplida') return '<div class="mini" style="margin:' + (it ? '0' : '8px 0 0') + ';color:var(--bad);font-weight:700;">❌ No cumplió: prometió ' + m(pr.monto) + ' para el ' + esc(pr.fecha.slice(0, 5)) + (pr.pagado > 0 ? ' (dio ' + m(pr.pagado) + ')' : '') + q + '</div>' + promNota(pr);
