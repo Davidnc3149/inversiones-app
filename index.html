@@ -232,8 +232,8 @@ function cargarResumen(forzar){
 
 // ---------- navegación: abajo los 5 de diario, arriba ☰ todos los módulos ----------
 var GRUPO_TAB = { revisar: 'creditos', nuevo: 'creditos', modificar: 'creditos', dispersar: 'creditos', reportes: 'creditos', movs: 'caja', proy: 'caja', presu: 'caja', prom: 'cobrar' };
-function tabs(){ return adm() ? [['hoy','☀️','Hoy'],['cobrar','💬','Cobrar'],['pagos','💵','Pagos'],['creditos','👥','Créditos'],['caja','📊','Caja']] : [['hoy','☀️','Hoy'],['cobrar','💬','Cobrar'],['creditos','👥','Créditos'],['reportes','📄','Reporte']].concat(sup() ? [['tablero','📊','Tablero']] : []).map(function(t){ return sup() && t[0] === 'hoy' ? ['hoy','📋','Estatus'] : t; }); }   // 14/12/2026: el supervisor ve Estatus en lugar de Hoy
-function pintarNav(){ var n = $('nav'), on = GRUPO_TAB[TAB] || TAB; if (!adm() && TAB === 'reportes') on = 'reportes'; n.style.display = 'grid'; n.innerHTML = tabs().map(function(t){ return '<button class="' + (on === t[0] ? 'on' : '') + '" onclick="ir(\'' + t[0] + '\')"><b>' + t[1] + '</b>' + t[2] + '</button>'; }).join(''); }
+function tabs(){ return adm() ? [['hoy','☀️','Hoy'],['cobrar','💬','Cobrar'],['pagos','💵','Pagos'],['creditos','👥','Créditos'],['caja','📊','Caja']] : (sup() ? [['cobrar','💬','Cobranza'],['creditos','👥','Créditos'],['tablero','📊','Tablero']] : [['hoy','☀️','Hoy'],['cobrar','💬','Cobrar'],['creditos','👥','Créditos'],['reportes','📄','Reporte']]); }   // 28/12/2026: el supervisor ve 3 pestañas (Cobranza junta Estatus y Cobrar)   // 14/12/2026: el supervisor ve Estatus en lugar de Hoy
+function pintarNav(){ var n = $('nav'), on = GRUPO_TAB[TAB] || TAB; if (!adm() && TAB === 'reportes') on = sup() ? 'creditos' : 'reportes'; if (sup() && TAB === 'hoy') on = 'cobrar'; n.style.display = 'grid'; n.innerHTML = tabs().map(function(t){ return '<button class="' + (on === t[0] ? 'on' : '') + '" onclick="ir(\'' + t[0] + '\')"><b>' + t[1] + '</b>' + t[2] + '</button>'; }).join(''); }
 function ir(t, sub){ TAB = t; if (sub) { if (t === 'pagos') SEGP = sub; } menu(false); cerrarPanel(); pintarNav(); pintar(); window.scrollTo(0, 0); }
 function menuItems(){
   var nD = D ? D.creditos.filter(function(c){ return c.porDispersar; }).length : 0, nA = D && D.mensajes ? (D.mensajes.atrasos || []).length : 0;
@@ -259,6 +259,7 @@ function pintar(){ if (!D) return; var V = { tablero: function(){ vTablero(); },
   if (!adm() && ['hoy', 'creditos', 'cobrar', 'reportes', 'prom'].concat(sup() ? ['tablero', 'pagosd', 'vencd'] : []).indexOf(TAB) < 0) TAB = 'hoy';
   // 15/11/2026: si estabas escribiendo (buscador, bloque de nuevo crédito) y llegan datos nuevos, no se cierra el teclado
   var ae = document.activeElement, fx = null; if (ae && $('app').contains(ae) && /^(INPUT|TEXTAREA)$/.test(ae.tagName)) { var all = $('app').querySelectorAll('input,textarea'); fx = { i: Array.prototype.indexOf.call(all, ae), id: ae.id, v: ae.value, a: ae.selectionStart, b: ae.selectionEnd }; }
+  if (sup() && TAB === 'hoy' && !pintar._sup) { pintar._sup = 1; TAB = 'cobrar'; pintarNav(); }   // 28/12/2026: el supervisor entra a Cobranza
   (V[TAB] || vHoy)();
   if (fx) { var e2 = fx.id ? $(fx.id) : $('app').querySelectorAll('input,textarea')[fx.i]; if (e2) { if (e2.value !== fx.v) e2.value = fx.v; e2.focus(); try { e2.setSelectionRange(fx.a, fx.b); } catch (x) {} } } }
 function activos(){ return D.creditos.filter(function(c){ return !c.porDispersar; }); }
@@ -270,7 +271,7 @@ function filaCred(c, modo, accion){
     (modo === 'venc' ? ' · ' + c.cuotasVencidas + ' cuota' + (c.cuotasVencidas === 1 ? '' : 's') : (modo === 'prox' && c.prox ? ' · cuota ' + c.prox.num + ' · ' + c.prox.fecha.slice(0, 5) : (c.porDispersar ? ' · por dispersar' : '')));
   var fc = c.fin && ((modo === 'prox' && c.prox && c.prox.num === c.fin.num) ? 'F' : ((modo === 'venc' && c.fin.vencida) ? 'V' : ''));   // 14/12/2026: fin / vencimiento de contrato (simples)
   var fcH = fc ? '<div class="dt" style="margin-top:3px;"><span class="chip" style="margin:0 6px 0 0;' + (fc === 'F' ? 'background:#fbf0d4;color:#8a5a00;' : 'background:rgba(192,57,43,.12);color:var(--bad);') + '">' + (c.fin.ns ? '📕 ' : '📄 ') + (fc === 'F' ? 'Fin de contrato' : (c.fin.ns ? 'Contrato terminado ' : 'Contrato vencido ') + esc(c.fin.fecha.slice(0, 5))) + '</span>' + esc(finTxt(c)) + '</div>' : '';
-  return '<button class="f" onclick="' + (accion || 'ficha') + '(\'' + c.id + '\')"' + (fc === 'F' ? ' style="border-left:4px solid #e9b949;"' : (fc === 'V' ? ' style="border-left:4px solid var(--bad);"' : '')) + '><div class="av' + (rojo ? ' r' : '') + '">' + esc(ini(c.nombre)) + '</div><div class="tx"><div class="nm">' + esc(corto(c.nombre)) + (c.recup && c.recup.estado === 'ACTIVA' ? ' <span class="chip r" style="margin:0;">♻️ rec. capital</span>' : '') + '</div><div class="dt">' + esc(det) + (c.detenido ? ' · <b style="color:#7a5bc4;">⚖️ En demanda</b>' : '') + '</div>' + fcH + '</div>' +
+  return '<button class="f" onclick="' + (accion || 'ficha') + '(\'' + c.id + '\')"' + (fc === 'F' ? ' style="border-left:4px solid #e9b949;"' : (fc === 'V' ? ' style="border-left:4px solid var(--bad);"' : '')) + '><div class="av' + (rojo ? ' r' : '') + '">' + esc(ini(c.nombre)) + '</div><div class="tx"><div class="nm">' + esc(corto(c.nombre)) + (c.recup && c.recup.estado === 'ACTIVA' ? ' <span class="chip r" style="margin:0;">♻️ rec. capital</span>' : '') + '</div><div class="dt">' + esc(det) + (c.detenido ? ' · <b style="color:#7a5bc4;">' + (/^GARANT/i.test(c.detenido) ? '🔧 Garantía recogida' : '⚖️ En demanda') + '</b>' : '') + '</div>' + fcH + '</div>' +
     (sup() ? '<div class="mt">' + (modo === 'venc' || (c.vencido > 0 && modo !== 'prox') ? m(c.vencido) + '<small style="color:var(--bad)">' + c.diasAtraso + ' d</small>' :
       (c.prox && enVentana(c.prox.fecha, c.frecuencia) ? m(c.prox.falta) + (modo === 'prox' ? '' : '<small style="color:var(--mu);font-weight:600">vence ' + esc(c.prox.fecha.slice(0, 5)) + '</small>') : '')) + '</div></button>' :   // 13/12/2026: supervisor: lo vencido y el siguiente pago; no prestado ni debe
     '<div class="mt">' + m(mo) + (modo === 'venc' ? '<small>' + c.diasAtraso + ' día' + (c.diasAtraso === 1 ? '' : 's') + '</small>' : (base && !c.porDispersar ? (rojo ? '<small style="color:var(--bad)">venc. ' + m(c.vencido) + ' · ' + c.diasAtraso + ' d</small>' : '<small style="color:var(--mu);font-weight:600">debe ' + m(c.debe) + '</small>') : '')) + '</div></button>');
@@ -555,25 +556,28 @@ function ctCaja(x){ if (!x.contrato) return ''; var c = x.contrato, vd = c.estad
     '<span><b>' + t + '</b>' + ' · capital ' + m(c.capital) + (c.prorrogas ? ' · ' + c.prorrogas + ' prórroga' + (c.prorrogas > 1 ? 's' : '') : '') +
     '<small style="display:block;color:var(--mu);font-size:11.5px;margin-top:1px;">' + (ctOn(x) ? 'Recordatorio incluido al final del mensaje' : 'Sin recordatorio') + '</small></span></label>'; }
 function moListo(x){ return !(moOn(x) && MO_DAT[x.idCred] === 'c'); }
-function vCobrar(){ var M = D.mensajes || {}, todos = SEGM === 'rec' ? (M.recordatorio || []) : (M.atrasos || []);
-  var cuenta = function(L, k){ return L.filter(function(x){ return tipoK(credDe(x.idCred)) === k; }).length; };
+function vCobrar(){ if (SEGM === 'dem' && !sup()) SEGM = 'rec'; var M = D.mensajes || {}, todos = SEGM === 'rec' ? (M.recordatorio || []) : (M.atrasos || []);
+  var noDet = function(x){ var c = credDe(x.idCred); return !(sup() && c && c.detenido); };   // 28/12/2026: en Cobranza lo en demanda o garantía va en su propio botón
+  var cuenta = function(L, k){ return L.filter(function(x){ return noDet(x) && tipoK(credDe(x.idCred)) === k; }).length; };
   if (!vCobrar._ya) { vCobrar._ya = 1; var tot = function(k){ return cuenta(M.recordatorio || [], k) + cuenta(M.atrasos || [], k); }; if (!tot(SEGT)) { var k1 = ['G','C','S'].filter(function(k){ return tot(k) > 0; })[0]; if (k1) SEGT = k1; }
     if (!cuenta(SEGM === 'rec' ? (M.recordatorio || []) : (M.atrasos || []), SEGT)) SEGM = SEGM === 'rec' ? 'atr' : 'rec'; }
   todos = SEGM === 'rec' ? (M.recordatorio || []) : (M.atrasos || []);
-  var L = CB_Q ? cbBusca(todos, CB_Q) : todos.filter(function(x){ return tipoK(credDe(x.idCred)) === SEGT; });   // 14/12/2026: con búsqueda, en todos los tipos
-  var h = '<div class="w">' + cabeza('Cobrar') +
+  var L = CB_Q ? cbBusca(todos, CB_Q) : todos.filter(function(x){ return tipoK(credDe(x.idCred)) === SEGT; });
+  if (sup()) L = SEGM === 'dem' && !CB_Q ? [] : L.filter(noDet);   // 14/12/2026: con búsqueda, en todos los tipos
+  var h = '<div class="w">' + cabeza(sup() ? 'Cobranza' : 'Cobrar') + (sup() ? czKpi() : '') +
     '<input class="bus" id="cbq" placeholder="Buscar nombre, CR-0000, integrante o teléfono" value="' + esc(CB_Q) + '" oninput="CB_Q=this.value;cbPinta()">' +
     (CB_Q ? '<div class="mini" style="margin:-4px 0 8px;">Buscando en grupales, compuestos y simples · <a href="#" onclick="CB_Q=\'\';vCobrar();return false;" style="color:var(--ac);font-weight:700;">quitar búsqueda</a></div>' : '') +
     '<div class="seg3">' + [['G','Grupales'],['C','Ind. compuesto'],['S','Ind. simple']].map(function(t){ var n = cuenta(M.recordatorio || [], t[0]) + cuenta(M.atrasos || [], t[0]); return '<button class="' + (SEGT === t[0] ? 'on' : '') + '" onclick="SEGT=\'' + t[0] + '\';vCobrar()">' + t[1] + ' ' + n + '</button>'; }).join('') + '</div>' +
-    '<div class="seg"><button class="' + (SEGM === 'rec' ? 'on' : '') + '" onclick="SEGM=\'rec\';vCobrar()">Recordatorio hoy y mañana (' + cuenta(M.recordatorio || [], SEGT) + ')</button><button class="' + (SEGM === 'atr' ? 'on' : '') + '" onclick="SEGM=\'atr\';vCobrar()">Atrasos (' + cuenta(M.atrasos || [], SEGT) + ')</button></div>' +
+    (sup() ? czSeg(cuenta, M) : '<div class="seg"><button class="' + (SEGM === 'rec' ? 'on' : '') + '" onclick="SEGM=\'rec\';vCobrar()">Recordatorio hoy y mañana (' + cuenta(M.recordatorio || [], SEGT) + ')</button><button class="' + (SEGM === 'atr' ? 'on' : '') + '" onclick="SEGM=\'atr\';vCobrar()">Atrasos (' + cuenta(M.atrasos || [], SEGT) + ')</button></div>') +
     ((M.errorRec || M.errorAtr) ? '<div class="aviso a">No se pudieron armar algunos mensajes: ' + esc(M.errorRec || M.errorAtr) + '</div>' : '');
   // 15/11/2026: lista compacta. El mensaje se despliega con "Ver mensaje"; botones WhatsApp · Copiar · Ya pagó. Los ya enviados bajan al final.
   if (SEGM === 'atr') L = L.slice().sort(function(a, b){ var ca = credDe(a.idCred) || {}, cb = credDe(b.idCred) || {};   // 14/12/2026: orden elegido; lo en demanda al final
     return (ca.detenido ? 1 : 0) - (cb.detenido ? 1 : 0) || (ORDV === 'dias' ? (b.dias - a.dias || b.falta - a.falta) : (b.falta - a.falta || b.dias - a.dias)); });
   var env = L.filter(function(x){ return x.enviado; }).length, Lo = L.filter(function(x){ return !x.enviado; }).concat(L.filter(function(x){ return x.enviado; }));
+  if (sup()) Lo = juntarNom(Lo);
   var tExt = 0, tOk = true, tAlg = false; L.forEach(function(x){ if (!moOn(x)) return; tAlg = true; var e = moExtra(x); if (e) tExt += e.suma; else if (MO_DAT[x.idCred] === 'c') tOk = false; });
   h += L.length ? '<div class="cbz"><span>Total ' + m(L.reduce(function(s, x){ return s + x.falta; }, 0)) + (tOk && tExt > 0.5 ? ' <span style="color:var(--bad)">+ ' + m(tExt) + '</span>' : (tAlg && !tOk ? ' <span style="color:var(--mu)">· calculando…</span>' : '')) + '</span><span>Enviados ' + env + ' de ' + L.length + '</span></div><div class="bar" style="margin:0 0 10px;"><i style="width:' + Math.round(env / L.length * 100) + '%"></i></div>' + (SEGM === 'atr' && L.length > 1 ? ordBtn('vCobrar()') : '') +
-    Lo.map(function(x){ var k = todos.indexOf(x), tx = msgTx(x), l = moListo(x) ? wa(x.tel, tx) : '', c = credDe(x.idCred), ky = SEGM + '|' + x.idVenc, ab = !!CB_AB[ky], md = moExtra(x);
+    Lo.map(cbGrp(Lo, function(x){ var k = todos.indexOf(x), tx = msgTx(x), l = moListo(x) ? wa(x.tel, tx) : '', c = credDe(x.idCred), ky = SEGM + '|' + x.idVenc, ab = !!CB_AB[ky], md = moExtra(x);
     if (c && !CB_EXP[ky]) return cbFila(x, c, ky, md);   // 14/12/2026: todos en lista; al tocar se abre la tarjeta completa
     return '<div class="cb' + (x.enviado ? ' ok' : '') + (SEGM === 'atr' ? ' at' : '') + '">' + (c ? '<button class="cbv" style="padding:0 0 6px;" onclick="CB_EXP[\'' + ky + '\']=0;var y=scrollY;vCobrar();scrollTo(0,y)">▴ Cerrar</button>' : '') + '<div class="cb1"><div class="tx"><div class="nm">' + (x.enviado ? '✓ ' : '') + esc(corto(x.nombre)) + '</div><div class="dt">' + esc(x.idCred) +
         (SEGM === 'atr' ? ' · <b style="color:var(--bad)">' + x.dias + ' día' + (x.dias === 1 ? '' : 's') + '</b>' + (x.detalle ? ' · ' + esc(x.detalle.split(':')[0]) : '') : ' · vence ' + esc(x.fecha.slice(0, 5))) +
@@ -581,10 +585,30 @@ function vCobrar(){ var M = D.mensajes || {}, todos = SEGM === 'rec' ? (M.record
       ctCaja(x) + moCaja(x) + '<button class="cbv" onclick="cbVer(\'' + ky + '\')">' + (ab ? 'Ocultar mensaje ▴' : 'Ver mensaje ▾') + '</button>' + (ab ? '<div class="bur" style="margin:4px 0 8px;max-height:none;overflow:visible;white-space:pre-wrap;">' + esc(tx) + '</div>' : '') +
       '<div class="cbb">' + (!moListo(x) ? '<span class="w0">calculando…</span>' : (l ? '<a class="w1" target="_blank" href="' + l + '" onclick="marcarEnviado(' + k + ')">💬 WhatsApp</a>' : '<span class="w0">sin teléfono</span>')) +
         '<button onclick="cbCopiar(' + k + ')">📋 Copiar</button>' +
-        (adm() && c && !c.porDispersar ? '<button onclick="pagoAbrir(\'' + x.idCred + '\')">💵 Ya pagó</button>' : '<button onclick="ficha(\'' + x.idCred + '\')">👁 Ver</button>') + (x.tel ? '<a href="tel:' + esc(x.tel) + '" title="Llamar">📞</a>' : '') + '</div>' + promHtml(x, ky) + segHtml(x, ky) + '</div>'; }).join('')
-    : '<div class="vacio">' + (SEGM === 'rec' ? 'No hay pagos de este tipo que venzan hoy o mañana.' : 'No hay atrasos de este tipo. 🎉') + '</div>';
+        (adm() && c && !c.porDispersar ? '<button onclick="pagoAbrir(\'' + x.idCred + '\')">💵 Ya pagó</button>' : '<button onclick="ficha(\'' + x.idCred + '\')">👁 Ver</button>') + (x.tel ? '<a href="tel:' + esc(x.tel) + '" title="Llamar">📞</a>' : '') + '</div>' + promHtml(x, ky) + segHtml(x, ky) + '</div>'; })).join('')
+    : SEGM === 'dem' ? '' : '<div class="vacio">' + (SEGM === 'rec' ? 'No hay pagos de este tipo que venzan hoy o mañana.' : 'No hay atrasos de este tipo. 🎉') + '</div>';
+  if (sup() && !CB_Q) h += czExtra(L);
   $('app').innerHTML = h + '<p class="mini">Son los mismos mensajes de "Mensajes del día". WhatsApp abre el chat con el texto listo y lo marca como enviado; Copiar es para mandarlo por otro lado.</p></div>'; }
 var CB_AB = {}, CB_Q = '', CB_EXP = {};
+// 28/12/2026: COBRANZA del supervisor (junta Estatus y Cobrar): vencido arriba, Por vencer · Vencidos · Demanda/garantía,
+// cada persona una sola vez (sus créditos juntos) y los créditos que no traen mensaje hoy, abajo.
+function nomK(n){ return norm(n).replace(/\s+/g, ' ').trim(); }
+function juntarNom(L){ var G = {}, ord = []; L.forEach(function(x){ var k = nomK(x.nombre); if (!G[k]) { G[k] = []; ord.push(k); } G[k].push(x); }); return [].concat.apply([], ord.map(function(k){ return G[k]; })); }
+function cbGrp(L, f){ if (!sup()) return f; var cnt = {}, sum = {}, vis = {}; L.forEach(function(x){ var k = nomK(x.nombre); cnt[k] = (cnt[k] || 0) + 1; sum[k] = (sum[k] || 0) + (Number(x.falta) || 0); });
+  return function(x){ var k = nomK(x.nombre), hd = ''; if (cnt[k] > 1 && !vis[k]) { vis[k] = 1; hd = '<div class="mini" style="margin:10px 2px 4px;font-weight:700;color:var(--tx);">👤 ' + esc(corto(x.nombre)) + ' · ' + cnt[k] + ' créditos · ' + m(sum[k]) + ' en total</div>'; } return hd + f(x); }; }
+function czDet(){ return activos().filter(function(c){ return c.vencido > 0 && c.detenido; }); }
+function czKpi(){ var A = activos(), v = A.filter(function(c){ return c.vencido > 0 && !c.detenido; }), d = czDet();
+  return '<div class="kpis"><div class="k r" style="grid-column:1/-1;cursor:pointer;" onclick="SEGM=\'atr\';vCobrar()"><div class="t">Vencido ›</div><div class="v">' + m(v.reduce(function(s, c){ return s + c.vencido; }, 0)) + '</div><div class="s">' + v.length + ' créditos' +
+    (d.length ? ' · aparte, en demanda o garantía: ' + m(d.reduce(function(s, c){ return s + c.vencido; }, 0)) : '') + '</div></div></div>'; }
+function czSeg(cuenta, M){ var nd = czDet().filter(function(c){ return tipoK(c) === SEGT; }).length;
+  return '<div class="seg">' + [['rec', 'Por vencer', cuenta(M.recordatorio || [], SEGT)], ['atr', 'Vencidos', cuenta(M.atrasos || [], SEGT)], ['dem', 'Demanda / garantía', nd]].map(function(b){
+    return '<button class="' + (SEGM === b[0] ? 'on' : '') + '" onclick="SEGM=\'' + b[0] + '\';vCobrar()">' + b[1] + ' (' + b[2] + ')</button>'; }).join('') + '</div>'; }
+function czExtra(L){ var ids = {}; L.forEach(function(x){ ids[String(x.idCred).toUpperCase()] = 1; }); var A = activos().filter(function(c){ return tipoK(c) === SEGT; }), X, tit, nota;
+  if (SEGM === 'dem') { X = czDet().filter(function(c){ return tipoK(c) === SEGT; }); if (!X.length) return '<div class="vacio">No hay créditos en demanda ni con garantía recogida.</div>';
+    return '<p class="mini">No cuentan en el vencido de arriba ni en el Tablero. ⚖️ demanda la lleva el área jurídica; 🔧 garantía = se recogió un bien y se espera su venta.</p>' + X.map(function(c){ return filaCred(c, 'venc'); }).join(''); }
+  if (SEGM === 'rec') { X = A.filter(function(c){ return c.prox && enVentana(c.prox.fecha, c.frecuencia) && !c.detenido && !ids[c.id]; }).sort(function(a, b){ return fechaT(a.prox.fecha) - fechaT(b.prox.fecha); }); tit = 'También por vencer'; nota = 'Vencen más adelante en la semana o en la quincena: todavía no toca mandarles recordatorio.'; }
+  else { X = A.filter(function(c){ return c.vencido > 0 && !c.detenido && !ids[c.id]; }).sort(ordVenc); tit = 'Vencidos sin mensaje'; nota = 'Deben pero hoy no tienen mensaje armado (sin teléfono o ya se les mandó).'; }
+  return X.length ? '<h2 class="sec">' + tit + '<span class="n' + (SEGM === 'atr' ? ' r' : '') + '">' + X.length + '</span></h2><p class="mini" style="margin-top:-4px;">' + nota + '</p>' + X.map(function(c){ return filaCred(c, SEGM === 'atr' ? 'venc' : 'prox'); }).join('') : ''; }
 function cbFila(x, c, ky, md){ var nI = (c.integrantes || []).filter(function(i){ return i.debe > 0.5; }).length, pr = (D.promesas || {});
   var prN = Object.keys(pr).filter(function(k){ return (k === String(x.idCred).toUpperCase() || k.indexOf(String(x.idCred).toUpperCase() + '|') === 0) && pr[k].estado === 'pendiente'; }).length;
   var ct = x.contrato ? (x.contrato.estado === 'TERMINA' ? ' · <span style="color:#a86a12">📄 fin de contrato</span>' : ' · <span style="color:var(--bad)">📄 contrato vencido</span>') :
