@@ -660,8 +660,10 @@ function segHtml(x, ky){
     h += '<textarea id="' + id + '" rows="2" maxlength="400" style="width:100%;margin-top:6px;resize:vertical;font:inherit;" placeholder="' + (tp === 'NOTA' ? 'Escribe la nota' : 'Detalle (opcional): a qué hora, a qué número, qué dijo…') + '" oninput="SEG_TX[\'' + k2 + '\']=this.value">' + esc(SEG_TX[ky] || '') + '</textarea>' +
       '<button class="btn bp" style="margin:6px 0 0;padding:9px 12px;width:100%;" onclick="this.disabled=true;this.textContent=\'Guardando…\';segGuardar(\'' + x.idCred + '\',\'' + k2 + '\',\'' + id + '\')">Guardar en el seguimiento</button>';
   }
-  h += '<div style="margin-top:8px;">' + (L.length ? L.map(function(e){ return '<div style="display:flex;gap:8px;padding:5px 0;border-top:1px solid var(--ln);font-size:12px;"><span style="width:18px;text-align:center;">' + (SEG_IC[e[1]] || '•') + '</span><span style="flex:1;">' + esc(e[2]) +
-      (e[3] ? ' <span style="color:var(--mu);">· ' + esc(corto(e[3])) + '</span>' : '') + '</span><span style="color:var(--mu);white-space:nowrap;">' + segCuando(e[0]) + '</span></div>'; }).join('')
+  var idQ = esc(x.idCred).replace(/'/g, '');
+  h += '<div style="margin-top:8px;">' + (L.length ? L.map(function(e, i){ return '<div style="display:flex;gap:8px;padding:5px 0;border-top:1px solid var(--ln);font-size:12px;"><span style="width:18px;text-align:center;">' + (SEG_IC[e[1]] || '•') + '</span><span style="flex:1;">' + esc(e[2]) +
+      (e[3] ? ' <span style="color:var(--mu);">· ' + esc(corto(e[3])) + '</span>' : '') + '</span><span style="color:var(--mu);white-space:nowrap;">' + segCuando(e[0]) +
+      (segPuede(e) ? '<br><button class="cbv" style="padding:2px 4px;" title="Editar" onclick="segEd(\'' + idQ + '\',' + i + ')">✏️</button><button class="cbv" style="padding:2px 4px;" title="Borrar" onclick="segBorrar(\'' + idQ + '\',' + i + ')">🗑</button>' : '') + '</span></div>'; }).join('')
     : '<div class="mini" style="color:var(--mu);">Aún no hay nada registrado en los últimos 60 días.</div>') + '</div>';
   return h + '</div>';
 }
@@ -672,11 +674,31 @@ function segGuardar(idCred, ky, id){
   var prom = tit(segPromNom(x));
   escribir('appGestion', [{ idCred: idCred, tipo: tp, detalle: det, promotor: prom }], function(r){
     D.seguimiento = D.seguimiento || {}; var k = String(idCred).toUpperCase();
-    if (!(r && r.repetida)) (D.seguimiento[k] = D.seguimiento[k] || []).unshift([Date.now(), tp, SEG_TX0[tp] + (tp === 'INTERVENCION' && prom ? ' (' + prom + ')' : '') + (det ? ': ' + det : ''), D.yo.nombre]);
+    if (!(r && r.repetida)) (D.seguimiento[k] = D.seguimiento[k] || []).unshift([(r && r.t) || Date.now(), tp, SEG_TX0[tp] + (tp === 'INTERVENCION' && prom ? ' (' + prom + ')' : '') + (det ? ': ' + det : ''), D.yo.nombre, 'G', { det: det }]);
     SEG_T[ky] = ''; SEG_TX[ky] = ''; vuelve();
     var t = $('toast'); if (t) { t.textContent = 'Guardado en el seguimiento'; t.classList.add('on'); setTimeout(function(){ t.classList.remove('on'); }, 1600); }
   }, function(e){ alert(e.message || e); vuelve(); });
 }
+// 28/12/2026: ✏️ editar / 🗑 borrar del seguimiento las gestiones y promesas (los mensajes enviados no). El supervisor solo lo suyo.
+function segPuede(e){ return !!e[4] && (adm() || norm(e[3]).trim() === norm(D.yo.nombre).trim()); }
+function segRepinta(){ var y = scrollY; vCobrar(); scrollTo(0, y); }
+function segBorrar(id, i){ var e = segL(id)[i]; if (!e) return;
+  if (!confirm('¿Borrar del seguimiento?\n\n' + e[2] + '\n\nNo se puede deshacer.')) return;
+  escribir('appSegEditar', [{ idCred: id, fuente: e[4], t: e[0], accion: 'borrar' }], function(){ var L = segL(id), k = L.indexOf(e); if (k >= 0) L.splice(k, 1); segRepinta(); }, function(er){ alert(er.message || er); }); }
+function segEd(id, i){ var e = segL(id)[i]; if (!e) return; var d = e[5] || {}, h = '<div class="big" style="font-size:20px;">Editar ' + (e[4] === 'P' ? 'promesa' : 'seguimiento') + '</div><div class="mini">' + esc(id) + ' · ' + segCuando(e[0]) + '</div>';
+  if (e[4] === 'G') h += '<label class="mini">¿Qué pasó?</label><select id="sgeT" style="width:100%;margin:4px 0 8px;">' + Object.keys(SEG_TX0).map(function(k){ return '<option value="' + k + '"' + (k === e[1] ? ' selected' : '') + '>' + esc(SEG_TX0[k]) + '</option>'; }).join('') + '</select>' +
+    '<label class="mini">Detalle</label><textarea id="sgeD" rows="3" maxlength="400" style="width:100%;font:inherit;">' + esc(d.det || '') + '</textarea>';
+  else h += '<label class="mini">Monto</label><input id="sgeM" type="number" inputmode="decimal" style="width:100%;margin:4px 0 8px;" value="' + esc(String(d.monto || '')) + '">' +
+    '<label class="mini">Fecha en que va a pagar</label><input id="sgeF" type="date" style="width:100%;margin:4px 0 8px;" value="' + esc(d.fecha || '') + '">' +
+    '<label class="mini">Nota</label><textarea id="sgeN" rows="2" maxlength="300" style="width:100%;font:inherit;">' + esc(d.nota || '') + '</textarea>';
+  abrirModal(h + '<button class="btn bp" style="margin-top:10px;" onclick="this.disabled=true;this.textContent=\'Guardando…\';segEdGuardar(\'' + esc(id).replace(/'/g, '') + '\',' + i + ',this)">Guardar cambios</button><button class="btn bs" onclick="cerrarModal()">Cancelar</button>'); }
+function segEdGuardar(id, i, btn){ var e = segL(id)[i]; if (!e) { cerrarModal(); return; } var p = { idCred: id, fuente: e[4], t: e[0], accion: 'editar' }, ok;
+  var otra = function(){ if (btn) { btn.disabled = false; btn.textContent = 'Guardar cambios'; } };
+  if (e[4] === 'G') { p.tipo = $('sgeT').value; p.detalle = $('sgeD').value.trim(); if (p.tipo === 'NOTA' && !p.detalle) { alert('Escribe la nota.'); otra(); return; }
+    ok = function(){ e[1] = p.tipo; e[2] = SEG_TX0[p.tipo] + (p.detalle ? ': ' + p.detalle : ''); e[5] = { det: p.detalle }; }; }
+  else { p.monto = Number($('sgeM').value) || 0; p.fecha = $('sgeF').value; p.nota = $('sgeN').value.trim(); if (!(p.monto > 0) || !p.fecha) { alert('Pon el monto y la fecha.'); otra(); return; }
+    ok = function(){ e[2] = 'Promesa: ' + m(p.monto) + ' para el ' + p.fecha.slice(8, 10) + '/' + p.fecha.slice(5, 7) + (p.nota ? ': ' + p.nota : ''); e[5] = { monto: p.monto, fecha: p.fecha, nota: p.nota }; }; }
+  escribir('appSegEditar', [p], function(){ ok(); cerrarModal(); segRepinta(); var t = $('toast'); if (t) { t.textContent = 'Cambios guardados'; t.classList.add('on'); setTimeout(function(){ t.classList.remove('on'); }, 1600); } }, function(er){ alert(er.message || er); otra(); }); }
 // 13/12/2026: 🤝 promesa de pago (supervisor y administradores) — se ve en la tarjeta y cuenta en el 📊 Tablero
 var PROM_AB = {};
 // 14/12/2026: último mensaje de cobranza que se le mandó (LOG_MENSAJES)
