@@ -557,19 +557,19 @@ function ctCaja(x){ if (!x.contrato) return ''; var c = x.contrato, vd = c.estad
     '<span><b>' + t + '</b>' + ' · capital ' + m(c.capital) + (c.prorrogas ? ' · ' + c.prorrogas + ' prórroga' + (c.prorrogas > 1 ? 's' : '') : '') +
     '<small style="display:block;color:var(--mu);font-size:11.5px;margin-top:1px;">' + (ctOn(x) ? 'Recordatorio incluido al final del mensaje' : 'Sin recordatorio') + '</small></span></label>'; }
 function moListo(x){ return !(moOn(x) && MO_DAT[x.idCred] === 'c'); }
-function vCobrar(){ if (SEGM === 'dem' && !sup()) SEGM = 'rec'; var M = D.mensajes || {}, todos = SEGM === 'rec' ? (M.recordatorio || []) : (M.atrasos || []);
+function vCobrar(){ if ((SEGM === 'dem' || SEGM === 'tod') && !sup()) SEGM = 'rec'; if (sup() && !vCobrar._sup) { vCobrar._sup = 1; SEGM = 'tod'; } var M = D.mensajes || {}, todos = SEGM === 'rec' ? (M.recordatorio || []) : (M.atrasos || []);
   var noDet = function(x){ var c = credDe(x.idCred); return !(sup() && c && c.detenido); };   // 28/12/2026: en Cobranza lo en demanda o garantía va en su propio botón
   var cuenta = function(L, k){ return L.filter(function(x){ return noDet(x) && tipoK(credDe(x.idCred)) === k; }).length; };
-  if (!vCobrar._ya) { vCobrar._ya = 1; var tot = function(k){ return cuenta(M.recordatorio || [], k) + cuenta(M.atrasos || [], k); }; if (!tot(SEGT)) { var k1 = ['G','C','S'].filter(function(k){ return tot(k) > 0; })[0]; if (k1) SEGT = k1; }
+  if (!vCobrar._ya && !sup()) { vCobrar._ya = 1; var tot = function(k){ return cuenta(M.recordatorio || [], k) + cuenta(M.atrasos || [], k); }; if (!tot(SEGT)) { var k1 = ['G','C','S'].filter(function(k){ return tot(k) > 0; })[0]; if (k1) SEGT = k1; }
     if (!cuenta(SEGM === 'rec' ? (M.recordatorio || []) : (M.atrasos || []), SEGT)) SEGM = SEGM === 'rec' ? 'atr' : 'rec'; }
   todos = SEGM === 'rec' ? (M.recordatorio || []) : (M.atrasos || []);
   var L = CB_Q ? cbBusca(todos, CB_Q) : todos.filter(function(x){ return tipoK(credDe(x.idCred)) === SEGT; });
-  if (sup()) L = SEGM === 'dem' && !CB_Q ? [] : L.filter(noDet);   // 14/12/2026: con búsqueda, en todos los tipos
+  if (sup()) L = SEGM === 'dem' || SEGM === 'tod' ? [] : L.filter(noDet);   // 14/12/2026: con búsqueda, en todos los tipos
   var h = '<div class="w">' + cabeza(sup() ? 'Cobranza' : 'Cobrar') + (sup() ? czKpi() : '') +
     '<input class="bus" id="cbq" placeholder="Buscar nombre, CR-0000, integrante o teléfono" value="' + esc(CB_Q) + '" oninput="CB_Q=this.value;cbPinta()">' +
     (CB_Q ? '<div class="mini" style="margin:-4px 0 8px;">Buscando en grupales, compuestos y simples · <a href="#" onclick="CB_Q=\'\';vCobrar();return false;" style="color:var(--ac);font-weight:700;">quitar búsqueda</a></div>' : '') +
-    '<div class="seg3">' + [['G','Grupales'],['C','Ind. compuesto'],['S','Ind. simple']].map(function(t){ var n = cuenta(M.recordatorio || [], t[0]) + cuenta(M.atrasos || [], t[0]); return '<button class="' + (SEGT === t[0] ? 'on' : '') + '" onclick="SEGT=\'' + t[0] + '\';vCobrar()">' + t[1] + ' ' + n + '</button>'; }).join('') + '</div>' +
-    (sup() ? czSeg(cuenta, M) : '<div class="seg"><button class="' + (SEGM === 'rec' ? 'on' : '') + '" onclick="SEGM=\'rec\';vCobrar()">Recordatorio hoy y mañana (' + cuenta(M.recordatorio || [], SEGT) + ')</button><button class="' + (SEGM === 'atr' ? 'on' : '') + '" onclick="SEGM=\'atr\';vCobrar()">Atrasos (' + cuenta(M.atrasos || [], SEGT) + ')</button></div>') +
+    '<div class="seg3">' + [['G','Grupales'],['C','Ind. compuesto'],['S','Ind. simple']].map(function(t){ var n = sup() ? activos().filter(function(c){ return tipoK(c) === t[0]; }).length : cuenta(M.recordatorio || [], t[0]) + cuenta(M.atrasos || [], t[0]); return '<button class="' + (SEGT === t[0] ? 'on' : '') + '" onclick="SEGT=\'' + t[0] + '\';vCobrar()">' + t[1] + ' ' + n + '</button>'; }).join('') + '</div>' +
+    (sup() ? czSeg() : '<div class="seg"><button class="' + (SEGM === 'rec' ? 'on' : '') + '" onclick="SEGM=\'rec\';vCobrar()">Recordatorio hoy y mañana (' + cuenta(M.recordatorio || [], SEGT) + ')</button><button class="' + (SEGM === 'atr' ? 'on' : '') + '" onclick="SEGM=\'atr\';vCobrar()">Atrasos (' + cuenta(M.atrasos || [], SEGT) + ')</button></div>') +
     ((M.errorRec || M.errorAtr) ? '<div class="aviso a">No se pudieron armar algunos mensajes: ' + esc(M.errorRec || M.errorAtr) + '</div>' : '');
   // 15/11/2026: lista compacta. El mensaje se despliega con "Ver mensaje"; botones WhatsApp · Copiar · Ya pagó. Los ya enviados bajan al final.
   if (SEGM === 'atr') L = L.slice().sort(function(a, b){ var ca = credDe(a.idCred) || {}, cb = credDe(b.idCred) || {};   // 14/12/2026: orden elegido; lo en demanda al final
@@ -587,9 +587,9 @@ function vCobrar(){ if (SEGM === 'dem' && !sup()) SEGM = 'rec'; var M = D.mensaj
       '<div class="cbb">' + (!moListo(x) ? '<span class="w0">calculando…</span>' : (l ? '<a class="w1" target="_blank" href="' + l + '" onclick="marcarEnviado(' + k + ')">💬 WhatsApp</a>' : '<span class="w0">sin teléfono</span>')) +
         '<button onclick="cbCopiar(' + k + ')">📋 Copiar</button>' +
         (adm() && c && !c.porDispersar ? '<button onclick="pagoAbrir(\'' + x.idCred + '\')">💵 Ya pagó</button>' : '<button onclick="ficha(\'' + x.idCred + '\')">👁 Ver</button>') + (x.tel ? '<a href="tel:' + esc(x.tel) + '" title="Llamar">📞</a>' : '') + '</div>' + promHtml(x, ky) + segHtml(x, ky) + '</div>'; })).join('')
-    : SEGM === 'dem' ? '' : '<div class="vacio">' + (SEGM === 'rec' ? 'No hay pagos de este tipo que venzan hoy o mañana.' : 'No hay atrasos de este tipo. 🎉') + '</div>';
-  if (sup() && !CB_Q) h += czExtra(L);
-  $('app').innerHTML = h + '<p class="mini">Son los mismos mensajes de "Mensajes del día". WhatsApp abre el chat con el texto listo y lo marca como enviado; Copiar es para mandarlo por otro lado.</p></div>'; }
+    : sup() ? '' : '<div class="vacio">' + (SEGM === 'rec' ? 'No hay pagos de este tipo que venzan hoy o mañana.' : 'No hay atrasos de este tipo. 🎉') + '</div>';
+  if (sup()) h += czExtra(L);
+  $('app').innerHTML = h + (sup() && !L.length ? '' : '<p class="mini">Son los mismos mensajes de "Mensajes del día". WhatsApp abre el chat con el texto listo y lo marca como enviado; Copiar es para mandarlo por otro lado.</p>') + '</div>'; }
 var CB_AB = {}, CB_Q = '', CB_EXP = {};
 // 28/12/2026: COBRANZA del supervisor (junta Estatus y Cobrar): vencido arriba, Por vencer · Vencidos · Demanda/garantía,
 // cada persona una sola vez (sus créditos juntos) y los créditos que no traen mensaje hoy, abajo.
@@ -601,15 +601,21 @@ function czDet(){ return activos().filter(function(c){ return c.vencido > 0 && c
 function czKpi(){ var A = activos(), v = A.filter(function(c){ return c.vencido > 0 && !c.detenido; }), d = czDet();
   return '<div class="kpis"><div class="k r" style="grid-column:1/-1;cursor:pointer;" onclick="SEGM=\'atr\';vCobrar()"><div class="t">Vencido ›</div><div class="v">' + m(v.reduce(function(s, c){ return s + c.vencido; }, 0)) + '</div><div class="s">' + v.length + ' créditos' +
     (d.length ? ' · aparte, en demanda o garantía: ' + m(d.reduce(function(s, c){ return s + c.vencido; }, 0)) : '') + '</div></div></div>'; }
-function czSeg(cuenta, M){ var nd = czDet().filter(function(c){ return tipoK(c) === SEGT; }).length;
-  return '<div class="seg">' + [['rec', 'Por vencer', cuenta(M.recordatorio || [], SEGT)], ['atr', 'Vencidos', cuenta(M.atrasos || [], SEGT)], ['dem', 'Demanda / garantía', nd]].map(function(b){
+// 28/12/2026: botones Todos · Vencidos · Al corriente · Demanda/garantía (los mensajes de WhatsApp salen en Vencidos y Al corriente)
+function czCls(){ var A0 = activos(), A = CB_Q ? buscaCreds(A0, CB_Q) : A0.filter(function(c){ return tipoK(c) === SEGT; });
+  var pf = function(c){ return c.prox ? fechaT(c.prox.fecha) : 9e15; };
+  return { V: A.filter(function(c){ return c.vencido > 0.5 && !c.detenido; }).sort(ordVenc), C: A.filter(function(c){ return !(c.vencido > 0.5) && !c.detenido; }).sort(function(a, b){ return pf(a) - pf(b); }), D: A.filter(function(c){ return c.detenido; }), n: A.length }; }
+function czSeg(){ var K = czCls();
+  return '<div class="seg">' + [['tod', 'Todos', K.n], ['atr', 'Vencidos', K.V.length], ['rec', 'Al corriente', K.C.length], ['dem', 'Demanda / garantía', K.D.length]].map(function(b){
     return '<button class="' + (SEGM === b[0] ? 'on' : '') + '" onclick="SEGM=\'' + b[0] + '\';vCobrar()">' + b[1] + ' (' + b[2] + ')</button>'; }).join('') + '</div>'; }
-function czExtra(L){ var ids = {}; L.forEach(function(x){ ids[String(x.idCred).toUpperCase()] = 1; }); var A = activos().filter(function(c){ return tipoK(c) === SEGT; }), X, tit, nota;
-  if (SEGM === 'dem') { X = czDet().filter(function(c){ return tipoK(c) === SEGT; }); if (!X.length) return '<div class="vacio">No hay créditos en demanda ni con garantía recogida.</div>';
-    return '<p class="mini">No cuentan en el vencido de arriba ni en el Tablero. ⚖️ demanda la lleva el área jurídica; 🔧 garantía = se recogió un bien y se espera su venta.</p>' + X.map(function(c){ return filaCred(c, 'venc'); }).join(''); }
-  if (SEGM === 'rec') { X = A.filter(function(c){ return c.prox && enVentana(c.prox.fecha, c.frecuencia) && !c.detenido && !ids[c.id]; }).sort(function(a, b){ return fechaT(a.prox.fecha) - fechaT(b.prox.fecha); }); tit = 'También por vencer'; nota = 'Vencen más adelante en la semana o en la quincena: todavía no toca mandarles recordatorio.'; }
-  else { X = A.filter(function(c){ return c.vencido > 0 && !c.detenido && !ids[c.id]; }).sort(ordVenc); tit = 'Vencidos sin mensaje'; nota = 'Deben pero hoy no tienen mensaje armado (sin teléfono o ya se les mandó).'; }
-  return X.length ? '<h2 class="sec">' + tit + '<span class="n' + (SEGM === 'atr' ? ' r' : '') + '">' + X.length + '</span></h2><p class="mini" style="margin-top:-4px;">' + nota + '</p>' + X.map(function(c){ return filaCred(c, SEGM === 'atr' ? 'venc' : 'prox'); }).join('') : ''; }
+function czExtra(L){ if (CB_Q && SEGM !== 'tod' && SEGM !== 'dem') return ''; var ids = {}; L.forEach(function(x){ ids[String(x.idCred).toUpperCase()] = 1; }); var K = czCls();
+  var fila = function(c, md){ return filaCred(c, md === 'prox' && !c.prox ? 'debe' : md); }, vac = function(t){ return '<div class="vacio">' + t + '</div>'; };
+  var sec = function(t, r, nota, X, md){ return X.length ? '<h2 class="sec">' + t + '<span class="n' + (r ? ' r' : '') + '">' + X.length + '</span></h2>' + (nota ? '<p class="mini" style="margin-top:-4px;">' + nota + '</p>' : '') + X.map(function(c){ return fila(c, md); }).join('') : ''; };
+  var nDem = 'No cuentan en el vencido de arriba ni en el Tablero. ⚖️ demanda la lleva el área jurídica; 🔧 garantía = se recogió un bien y se espera su venta.';
+  if (SEGM === 'tod') return (sec('Vencidos', 1, '', K.V, 'venc') + sec('Al corriente', 0, '', K.C, 'prox') + sec('Demanda / garantía', 0, nDem, K.D, 'venc')) || vac('No hay créditos de este tipo.');
+  if (SEGM === 'dem') return K.D.length ? '<p class="mini">' + nDem + '</p>' + K.D.map(function(c){ return fila(c, 'venc'); }).join('') : vac('No hay créditos en demanda ni con garantía recogida.');
+  if (SEGM === 'rec') return sec(L.length ? 'También al corriente' : 'Al corriente', 0, L.length ? 'Su pago vence más adelante: todavía no toca recordatorio.' : 'Nadie de este tipo vence hoy ni mañana.', K.C.filter(function(c){ return !ids[c.id]; }), 'prox') || (L.length ? '' : vac('No hay créditos al corriente de este tipo.'));
+  return sec(L.length ? 'Vencidos sin mensaje' : 'Vencidos', 1, 'Deben pero hoy no tienen mensaje armado (sin teléfono o ya se les mandó).', K.V.filter(function(c){ return !ids[c.id]; }), 'venc') || (L.length ? '' : vac('Sin vencidos de este tipo. 🎉')); }
 function cbFila(x, c, ky, md){ var nI = (c.integrantes || []).filter(function(i){ return i.debe > 0.5; }).length, pr = (D.promesas || {});
   var prN = Object.keys(pr).filter(function(k){ return (k === String(x.idCred).toUpperCase() || k.indexOf(String(x.idCred).toUpperCase() + '|') === 0) && pr[k].estado === 'pendiente'; }).length;
   var ct = x.contrato ? (x.contrato.estado === 'TERMINA' ? ' · <span style="color:#a86a12">📄 fin de contrato</span>' : ' · <span style="color:var(--bad)">📄 contrato vencido</span>') :
