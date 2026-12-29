@@ -565,14 +565,9 @@ function dispVerApp(id){ var el = $('dispApp'); if (!el) return; if (el.style.di
 // 14/12/2026: moratorio y gastos de cobranza se marcan en cada tarjeta (antes eran dos casillas para todos)
 var MO_C = {}, MO_DAT = {};
 try { localStorage.removeItem('ic_mora_m'); localStorage.removeItem('ic_mora_g'); localStorage.removeItem('ic_mora_msj'); } catch (e) {}
-// 29/12/2026: si un administrador decidió cobrarle moratorio / gastos (hoja MORA_COBRANZA), la tarjeta ya sale marcada
-function moPolDe(id){ var c = credDe(id); return c && c.moPol ? { m: !!c.moPol.m, g: !!c.moPol.g } : null; }
-function moSel(x){ if (cbM() !== 'atr') return {}; var s = MO_C[x.idCred] || moPolDe(x.idCred) || {}; if ((s.m || s.g) && !MO_DAT[x.idCred]) setTimeout(function(){ moCargar([{ idCred: x.idCred }]); }, 0); return s; }
+function moSel(x){ return cbM() === 'atr' ? (MO_C[x.idCred] || {}) : {}; }
 function moOn(x){ var s = moSel(x); return !!(s.m || s.g); }
-function moMarca(id, cual, v){ var s = MO_C[id] = MO_C[id] || Object.assign({}, moPolDe(id) || {}); s[cual] = !!v; if (v && !MO_DAT[id]) moCargar([{ idCred: id }]);
-  if (adm() && D.moPolOk) { var c = credDe(id);   // el administrador lo deja guardado para todos (Sara, promotores y el dashboard)
-    escribir('appMoraPol', [{ idCred: id, m: !!s.m, g: !!s.g }], function(r){ if (c) c.moPol = r && r.moPol; guardarLocal('ic_app_datos', JSON.stringify(D)); }, function(e){ alert(e.message || e); }); }
-  cbRe(); }
+function moMarca(id, cual, v){ var s = MO_C[id] = MO_C[id] || {}; s[cual] = !!v; if (v && !MO_DAT[id]) moCargar([{ idCred: id }]); cbRe(); }
 function moExtra(x){ var d = MO_DAT[x.idCred], s = moSel(x); if (!moOn(x) || !d || d === 'c' || d.error) return null;
   var mo = s.m ? (d.mora || 0) : 0, ga = s.g ? (d.gastos || 0) : 0; return { mora: mo, gastos: ga, suma: mo + ga, porDia: s.m ? (d.porDia || 0) : 0 }; }
 function moCaja(x){ if (cbM() !== 'atr' || (credDe(x.idCred) || {}).detenido) return ''; var s = moSel(x), d = MO_DAT[x.idCred];
@@ -580,7 +575,7 @@ function moCaja(x){ if (cbM() !== 'atr' || (credDe(x.idCred) || {}).detenido) re
   return '<div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin:8px 0 2px;padding:7px 10px;border:1px dashed var(--ln);border-radius:10px;font-size:12.5px;">' +
     ck('m', 'Interés moratorio' + (s.m && d && d.mora > 0.5 ? ' <b style="color:var(--bad)">' + m(d.mora) + '</b>' : '')) +
     ck('g', 'Gastos de cobranza' + (s.g && d && d.gastos > 0.5 ? ' <b style="color:var(--bad)">' + m(d.gastos) + '</b>' : ' (30%)')) +
-    (moOn(x) && d === 'c' ? '<span style="color:var(--mu)">calculando…</span>' : '') + (moPolDe(x.idCred) && (moPolDe(x.idCred).m || moPolDe(x.idCred).g) ? '<span class="mini" style="margin:0;flex-basis:100%;">Lo decidió ' + esc(String((credDe(x.idCred).moPol || {}).quien || 'un administrador').replace(/\s*\((app|dashboard|hoja)\)$/, '')) + (adm() ? '' : ': se cobra') + '</span>' : '') + '</div>'; }
+    (moOn(x) && d === 'c' ? '<span style="color:var(--mu)">calculando…</span>' : '') + '</div>'; }
 function moCargar(L){ var ids = L.map(function(x){ return x.idCred; }).filter(function(id, i, a){ return a.indexOf(id) === i && !MO_DAT[id]; });
   if (!ids.length) return; ids.forEach(function(id){ MO_DAT[id] = 'c'; });
   leer('appMoraVarios', [ids], function(r){ ids.forEach(function(id){ MO_DAT[id] = (r && r[id]) || { error: 'sin dato' }; }); cbRe(); },
@@ -839,7 +834,11 @@ function intCopiar(el){ var t = el.getAttribute('data-t') || ''; var ok = functi
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, function(){ prompt('Copia el mensaje:', t); }); else prompt('Copia el mensaje:', t); }
 function enviadoInt(idCred, idVenc, idInt, monto){ var c = credDe(idCred), i = c ? (c.integrantes || []).filter(function(z){ return String(z.id).toUpperCase() === idInt; })[0] : null; if (!i) return;
   D.contacto = D.contacto || {}; D.contacto[String(idCred).toUpperCase()] = { fecha: 'ahora', dias: 0, quien: D.yo.nombre, n: ((D.contacto[String(idCred).toUpperCase()] || {}).n || 0) + 1 };
-  api({ accion: 'api', token: TOKEN, fn: 'appEnviado', args: [{ idVenc: idVenc, idCred: idCred, nombre: i.nombre, tel: i.tel, falta: monto, modo: 'ATRASOS' }] }, function(){}, function(){}); }
+  var x = (D.mensajes.atrasos || []).filter(function(z){ return z.idVenc === idVenc; })[0], ex = {};
+  if (x) { var e = intExtra(x, i); ex = { falta: Math.round(e.deb), mora: e.mora, gastos: e.gastos, mensaje: intMsg(x, i, e) }; }
+  api({ accion: 'api', token: TOKEN, fn: 'appEnviado', args: [Object.assign({ idVenc: idVenc, idCred: idCred, nombre: i.nombre, tel: i.tel, falta: monto, modo: 'ATRASOS' }, ex)] }, function(){}, function(){}); }
+// 29/12/2026: lo que se manda a la bitácora con el mensaje: el moratorio y los gastos que llevaba (si se marcaron) y el texto
+function envExtra(x){ var e = moExtra(x), o = { mensaje: msgTx(x) }; if (e) { o.mora = e.mora; o.gastos = e.gastos; } return o; }
 function promUno(x, ky, pr, sug, it){
   var h = '', ab = PROM_AB[ky], cab = it ? '<b>' + esc(corto(it.nombre)) + '</b> <span style="color:var(--mu)">debe ' + m(it.debe || sug) + '</span>' : '';
   if (it && !it.sinCab) h += '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;font-size:13px;"><span>' + cab + '</span>' + (ab ? '' : '<button class="cbv" style="padding:2px 0;" onclick="PROM_AB[\'' + ky + '\']=1;cbRe()">' + (pr && pr.estado === 'pendiente' ? 'Cambiar' : 'Registrar') + '</button>') + '</div>';
@@ -1171,7 +1170,7 @@ function cbCopiar(k){ var L = cbM() === 'rec' ? D.mensajes.recordatorio : D.mens
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t0).then(ok, function(){ prompt('Copia el mensaje:', t0); }); else prompt('Copia el mensaje:', t0); }
 function marcarEnviado(k){ var md0 = cbM(), L = md0 === 'rec' ? D.mensajes.recordatorio : D.mensajes.atrasos, x = L[k]; if (!x || x.enviado) return;
   x.enviado = 'ahora'; setTimeout(function(){ cbRe(); }, 400);
-  api({ accion: 'api', token: TOKEN, fn: 'appEnviado', args: [{ idVenc: x.idVenc, idCred: x.idCred, nombre: x.nombre, tel: x.tel, falta: x.falta, modo: md0 === 'rec' ? 'RECORDATORIO' : 'ATRASOS' }] },
+  api({ accion: 'api', token: TOKEN, fn: 'appEnviado', args: [Object.assign({ idVenc: x.idVenc, idCred: x.idCred, nombre: x.nombre, tel: x.tel, falta: x.falta, modo: md0 === 'rec' ? 'RECORDATORIO' : 'ATRASOS' }, envExtra(x))] },
     function(r){ x.enviado = r.hora; guardarLocal('ic_app_datos', JSON.stringify(D)); cbRe(); }, function(){ x.enviado = ''; cbRe(); }); }
 
 // ---------- PAGOS: registrar / modificar o anular ----------
