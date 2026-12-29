@@ -1638,7 +1638,7 @@ function rvTitulo(r, ver){ var e = r.encabezado, tipo = e.modalidad === 'GRUPAL'
   return (ver === 'B' && e.modalidad === 'GRUPAL' ? 'Tu grupo nuevo' : tipo) + (ver !== 'B' && e.promNombre ? ' · ' + e.promNombre.split(' ').slice(0, 2).join(' ') : '') + (e.monto ? ' · ' + rvM(e.monto) : '') + ' · ' + e.n + ' persona' + (e.n === 1 ? '' : 's') + ' · ' + String(r.fecha).slice(0, 10); }
 // renglones de la ficha (los arma el servidor): res · sec · cr · det · his
 function rvLineas(p, ver){ return (p.ficha && p.ficha[ver === 'B' ? 'b' : 'a']) || []; }
-function rvMalo(t){ return /(^|· )(DEBE \$|SU GRUPO (DEBE|TIENE ATRASO)|CON PAGOS ATRASADOS)/.test(t); }
+function rvMalo(t){ return /^❌/.test(t) || /(^|· )(DEBE \$|SU GRUPO (DEBE|TIENE ATRASO)|CON PAGOS ATRASADOS)/.test(t); }   // 29/12/2026: ❌ del checklist en rojo
 function rvFichaHtml(p){
   return rvLineas(p, 'A').map(function(l){ var t = rvE(l.t);
     if (l.k === 'res') return '<div style="font-weight:600;margin-top:3px">' + t + '</div>';
