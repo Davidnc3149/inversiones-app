@@ -664,6 +664,7 @@ function cbPinta(){ var e = $('cbq'), p = e ? e.selectionStart : 0; vCobrar(); v
 // 18/12/2026: 🗂 SEGUIMIENTO de cobranza — qué pasó con cada crédito (no contesta, contestó, se pidió apoyo al promotor,
 // visita, nota) como línea de tiempo junto con los mensajes enviados y las promesas. Se guarda en la hoja GESTION_COBRANZA.
 var SEG_AB = {}, SEG_T = {}, SEG_TX = {}, SEG_RC = {};
+var INT_AB = {};
 // 29/12/2026: 📅 AGENDA de cobranza: "volver a contactar" del seguimiento + promesas pendientes (vencidas, de hoy y de los próximos 2 días)
 var AG_AB = null;
 function intNom(id, ii){ var c = credDe(id), x = c && (c.integrantes || []).filter(function(i){ return String(i.id).toUpperCase() === String(ii).toUpperCase(); })[0]; return x ? corto(x.nombre) : ii; }
@@ -766,10 +767,12 @@ function promHtml(x, ky){
   var c = credDe(x.idCred), P = D.promesas || {}, base = String(x.idCred).toUpperCase();
   // 14/12/2026: grupales → una promesa por cada integrante que debe
   var deben = c && c.modalidad === 'GRUPAL' ? (c.integrantes || []).filter(function(i){ return i.debe > 0.5; }) : [];
-  if (deben.length) return '<div style="margin-top:8px;border-top:1px dashed var(--ln);padding-top:6px;"><div class="mini" style="margin:0 0 4px;font-weight:700;">👥 Integrantes que deben · mensaje, llamada y promesa de cada quien</div>' +
-    '<div class="mini" style="margin:0 0 4px;">Retraso: <b style="color:#d69e2e">■</b> 1 a 7 días · <b style="color:#dd6b20">■</b> 8 a 30 · <b style="color:#c53030">■</b> más de 30</div>' +
+  if (deben.length) { var ia = INT_AB[ky], k3 = esc(ky).replace(/'/g, ''), tot = deben.reduce(function(a, i){ return a + i.debe; }, 0);
+    var hd = '<div style="margin-top:8px;border-top:1px dashed var(--ln);padding-top:6px;"><button class="cbv" onclick="INT_AB[\'' + k3 + '\']=' + (ia ? 0 : 1) + ';cbRe()">👥 Integrantes que deben (' + deben.length + ') · ' + m(tot) + (ia ? ' ▴' : ' ▾') + '</button>';
+    if (!ia) return hd + '</div>';
+    return hd + '<div class="mini" style="margin:0 0 4px;">Mensaje, llamada y promesa de cada quien. Retraso: <b style="color:#d69e2e">■</b> 1 a 7 días · <b style="color:#dd6b20">■</b> 8 a 30 · <b style="color:#c53030">■</b> más de 30</div>' +
     deben.slice().sort(function(a, b){ return (b.dias || 0) - (a.dias || 0) || b.debe - a.debe; }).map(function(i){ return intHtml(x, ky, i, P[base + '|' + String(i.id).toUpperCase()]); }).join('') +
-    (c.sinDesglose ? '<div class="mini" style="color:#a86a12;margin:4px 0 0;">Hay pagos sin desglose: confirma con el grupo quién falta.</div>' : '') + '</div>';
+    (c.sinDesglose ? '<div class="mini" style="color:#a86a12;margin:4px 0 0;">Hay pagos sin desglose: confirma con el grupo quién falta.</div>' : '') + '</div>'; }
   return promUno(x, ky, P[base], x.falta + ((moExtra(x) || {}).suma || 0), null);
 }
 // 14/12/2026: grupales — lo de cada integrante con su moratorio y gastos (si están marcados en la tarjeta), su mensaje y su llamada
