@@ -1629,6 +1629,7 @@ function dspGuardar(){ var d = DP, x = dspX(), a = dspAnt(), desc = dspDescTotal
   var neg = d.datos.filas.filter(function(f, k){ return dspEntFila(k) < -0.5; }); if (neg.length) { alert('A ' + neg.map(function(f){ return primer(f.nombre); }).join(', ') + ' se le descuenta más de lo que le toca. Quita una palomita o baja un abono.'); return; }
   if (a && !a.confiable && desc > a.total + 1) { alert('El descuento es mayor a lo que debe ' + a.id + ' (' + m(a.total) + ').'); return; }
   if (Math.abs(s - x.monto) > 1) { alert('No cuadra con el monto del crédito (' + m(x.monto) + ').'); return; }
+  if (!d.cons && !(desc > 0) && (d.datos.anteriores || []).length && !confirm('⚠️ No se está descontando nada, pero ' + d.datos.anteriores.map(function(q){ return q.id + ' todavía debe ' + m(q.total); }).join(' y ') + '.\n\nSi sigues, se entrega el crédito completo y no se liquida por renovación.\n\n¿Seguro que NO se descuenta?')) return;
   if (d.intS && [['ef','iEf'],['bb','iBb'],['nu','iNu'],['fo','iFo']].some(function(q){ return num(d[q[1]]) > num(d[q[0]]) + 0.5; })) { alert('Lo que sale de intereses no puede ser más que lo que sale de esa cuenta.'); return; }
   var abonos = [], desg = [];
   d.datos.filas.forEach(function(f, k){ (d.abonos[k] || []).forEach(function(q){ abonos.push({ cred: q.cred, monto: q.monto, persona: tit(f.nombre), pid: f.id }); });
