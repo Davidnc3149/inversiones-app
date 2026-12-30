@@ -1606,6 +1606,8 @@ function p4Html(P, cta, sal, idN, items){
 /* === fin PASO A QUE CUENTA ENTRA === */
 
 var P4A = { key: '', prev: null, t: null };
+function dspIntTxt(P, s){ var i = 0; (P || []).forEach(function(p){ i += Number(p.interes) || 0; }); if (!(i > 0.5)) return ''; var c = 'BBVA'; ['EFECTIVO', 'NU', 'FONDEADORA'].forEach(function(k){ if ((Number(s[k]) || 0) > (Number(s[c]) || 0)) c = k; });
+  return '\nInterés ' + m(i) + ' de las cuotas descontadas → entra a intereses de ' + ({ EFECTIVO: 'Efectivo', BBVA: 'BBVA', NU: 'NU', FONDEADORA: 'Fondeadora' })[c] + ' (el resto es capital).'; }
 function dspP4Sal(){ return { EFECTIVO: num(DP.ef), BBVA: num(DP.bb), NU: num(DP.nu), FONDEADORA: num(DP.fo) }; }
 function dspP4(){ var el = $('d4'); if (!el || !DP || !DP.datos || DP.cons) return; var a = dspAnt(), desc = dspDescTotal(), ab = [];
   DP.datos.filas.forEach(function(f, k){ (DP.abonos[k] || []).forEach(function(q){ ab.push({ cred: q.cred, monto: q.monto, quien: primer(f.nombre) }); }); });
@@ -1627,7 +1629,7 @@ function dspGuardar(){ var d = DP, x = dspX(), a = dspAnt(), desc = dspDescTotal
   d.datos.filas.forEach(function(f, k){ (d.abonos[k] || []).forEach(function(q){ abonos.push({ cred: q.cred, monto: q.monto, persona: tit(f.nombre), pid: f.id }); });
     desg.push({ id: f.id, nombre: f.nombre, autorizado: f.monto, desc: dspDescFila(k), anterior: a ? a.id : '', abonos: (d.abonos[k] || []).map(function(q){ return { cred: q.cred, monto: q.monto }; }), entrega: dspEntFila(k) }); });
   var porP = (a && a.grupo && a.confiable && desc > 0) ? Object.keys(d.incl) : undefined;
-  if (!confirm('¿Confirmar que ya se entregó el dinero de ' + d.id + '?\n\nSe dispersa: ' + m(num(d.ef) + num(d.bb) + num(d.nu) + num(d.fo)) + '\n' + $('dPie').innerText.split('\n').slice(1).join('\n') + (!d.cons && desc + ab > 0 ? '\nLo descontado (' + m(desc + ab) + ') paga cuotas: no sale del banco.' : ''))) return;
+  if (!confirm('¿Confirmar que ya se entregó el dinero de ' + d.id + '?\n\nSe dispersa: ' + m(num(d.ef) + num(d.bb) + num(d.nu) + num(d.fo)) + '\n' + $('dPie').innerText.split('\n').slice(1).join('\n') + (!d.cons && desc + ab > 0 ? '\nLo descontado (' + m(desc + ab) + ') paga cuotas: no sale del banco.' + dspIntTxt(P4A.prev, dspP4Sal()) : ''))) return;
   var b = $('dBtn'); b.disabled = true; b.textContent = 'Dispersando… no cierres la app';
   escribir('appDspDispersar', [d.id, { fecha: d.fecha, efectivo: d.ef, bbva: d.bb, nu: d.nu, fondeadora: d.fo, renovacion: desc || '', anterior: d.cons ? 'CONSOLIDACION' : (a && desc > 0 ? a.id : ''), porPersona: d.cons ? undefined : porP, abonos: d.cons ? [] : abonos,
       esperado: { deudas: d.cons ? {} : d.deudas, anterior: !d.cons && a && desc > 0 ? a.total : 0 }, desglose: d.cons ? [] : desg, referencia: d.ref, nota: d.nota, intEfectivo: d.intS ? d.iEf : '', intBbva: d.intS ? d.iBb : '', intNu: d.intS ? d.iNu : '', intFondeadora: d.intS ? d.iFo : '', cuentaRenovacion: '' }],
@@ -2097,7 +2099,7 @@ function vProy(){
     var pT = function(v){ return T2.tot > 0.5 ? Math.round(v / T2.tot * 1000) / 10 + '% del total' : '—'; };
     var kp = function(k, tt, v, sub, rojo){ return '<button class="k' + (k === 'T' ? ' p' : '') + '" style="text-align:left;cursor:pointer;' + (PY.caja === k ? 'box-shadow:0 0 0 2px var(--ac);' : '') + '" onclick="PY.caja=PY.caja===\'' + k + '\'?\'\':\'' + k + '\';pintar()"><div class="t">' + tt + '</div><div class="v">' + m(v) + '</div><div class="s">' + sub + '</div></button>'; };
     h += '<div class="kpis" style="margin-top:4px;">' + kp('T', 'Total que entró', T2.tot, T2.n + ' pago(s)') + kp('C', 'Capital', T2.cap, pT(T2.cap)) + kp('I', 'Interés', T2.int, pT(T2.int)) + kp('M', 'Moratorio', T2.mor, pT(T2.mor)) + '</div>' +
-      '<p class="mini">' + (Object.keys(cta).length ? 'Interés por cuenta: ' + Object.keys(cta).sort().map(function(k){ return esc(k) + ' ' + m(cta[k]); }).join(' · ') + '. ' : '') + (R2.n ? '<span style="color:var(--warn)">Aparte, descontado en renovaciones (no entró a caja): ' + m(R2.tot) + ' en ' + R2.n + ' pago(s), ' + m(R2.int) + ' de interés.</span> ' : '') + 'Toca un recuadro para ver sus pagos.</p>';
+      '<p class="mini">' + (Object.keys(cta).length ? 'Interés por cuenta: ' + Object.keys(cta).sort().map(function(k){ return esc(k) + ' ' + m(cta[k]); }).join(' · ') + '. ' : '') + (R2.n ? '<span style="color:var(--warn)">Aparte, descontado en renovaciones (no entró dinero al banco): ' + m(R2.tot) + ' en ' + R2.n + ' pago(s), ' + m(R2.int) + ' de interés. Desde el 29/12/2026 ese interés sí cuenta en la cajita de intereses.</span> ' : '') + 'Toca un recuadro para ver sus pagos.</p>';
     if (PY.caja) { var campo = { T: 11, C: 8, I: 9, M: 10 }[PY.caja], L3 = L2.filter(function(p){ return !nc(p[12]) && p[campo] > 0.005; }).sort(function(x, y){ return y[0] - x[0] || y[campo] - x[campo]; });
       h += '<h2 class="sec">' + ({ T: 'Pagos', C: 'Capital', I: 'Interés', M: 'Moratorio y cobranza' })[PY.caja] + '<span class="n">' + L3.length + '</span></h2><table class="cu"><tr><th>Pagó</th><th>Crédito</th><th class="r">Monto</th></tr>' +
         L3.slice(0, 250).map(function(p){ var dd = p[1] ? Math.round((new Date(isoN(p[0]) + 'T12:00:00') - new Date(isoN(p[1]) + 'T12:00:00')) / 864e5) : 0;
