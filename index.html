@@ -1560,7 +1560,7 @@ function dspPintar(){ var d = DP, x = dspX(); if (!d || !x) return;
 function dspIncl(k, on){ (dspDebeFila(k) || []).forEach(function(p){ if (on) DP.incl[p.id] = true; else delete DP.incl[p.id]; }); dspTotales(); dspPintar(); }
 function dspPie(){ var el = $('dPie'), x = dspX(); if (!el || !x || !DP.datos) return; var a = dspAnt(), desc = dspDescTotal(), ab = dspAbTotal(), sale = num(DP.ef) + num(DP.bb) + num(DP.nu) + num(DP.fo), dif = Math.round((x.monto - desc - ab - sale) * 100) / 100, L = [];
   ['ef','bb','nu','fo'].forEach(function(k){ var i = $('d_' + k); if (i && document.activeElement !== i) i.value = DP[k]; });
-  L.push('<b>Sale del banco/caja: ' + m(sale) + '</b>' + (Math.abs(dif) > 1 ? ' · <span class="mal">' + (dif > 0 ? 'faltan ' + m(dif) : 'sobran ' + m(-dif)) + ' para cuadrar ' + m(x.monto) + '</span>' : ' ✓ cuadra'));
+  L.push('<b>Se dispersa: ' + m(sale) + '</b>' + (Math.abs(dif) > 1 ? ' · <span class="mal">' + (dif > 0 ? 'faltan ' + m(dif) : 'sobran ' + m(-dif)) + ' para cuadrar ' + m(x.monto) + '</span>' : ' ✓ cuadra'));
   if (DP.cons) L.push(m(desc) + ' son el saldo de ' + esc(x.consol) + ' (consolidación): no salen de caja');
   else if (a && desc > 0) L.push(Math.abs(desc - a.total) <= 2 ? esc(a.id) + ' queda <b>LIQUIDADO por renovación</b> (' + m(desc) + ')' : esc(a.id) + ': se descuentan ' + m(desc) + '; le quedan ' + m(a.total - desc));
   DP.datos.filas.forEach(function(f, k){ (DP.abonos[k] || []).forEach(function(q){ L.push(esc(q.cred) + ' recibe <b>' + m(q.monto) + '</b> de lo de ' + esc(primer(f.nombre))); }); });
@@ -1624,7 +1624,7 @@ function dspGuardar(){ var d = DP, x = dspX(), a = dspAnt(), desc = dspDescTotal
   d.datos.filas.forEach(function(f, k){ (d.abonos[k] || []).forEach(function(q){ abonos.push({ cred: q.cred, monto: q.monto, persona: tit(f.nombre), pid: f.id }); });
     desg.push({ id: f.id, nombre: f.nombre, autorizado: f.monto, desc: dspDescFila(k), anterior: a ? a.id : '', abonos: (d.abonos[k] || []).map(function(q){ return { cred: q.cred, monto: q.monto }; }), entrega: dspEntFila(k) }); });
   var porP = (a && a.grupo && a.confiable && desc > 0) ? Object.keys(d.incl) : undefined;
-  if (!confirm('¿Confirmar que ya se entregó el dinero de ' + d.id + '?\n\nSale del banco/caja: ' + m(num(d.ef) + num(d.bb) + num(d.nu) + num(d.fo)) + '\n' + $('dPie').innerText.split('\n').slice(1).join('\n') + (!d.cons && desc + ab > 0 ? '\nLo descontado (' + m(desc + ab) + ') paga cuotas: no sale del banco.' : ''))) return;
+  if (!confirm('¿Confirmar que ya se entregó el dinero de ' + d.id + '?\n\nSe dispersa: ' + m(num(d.ef) + num(d.bb) + num(d.nu) + num(d.fo)) + '\n' + $('dPie').innerText.split('\n').slice(1).join('\n') + (!d.cons && desc + ab > 0 ? '\nLo descontado (' + m(desc + ab) + ') paga cuotas: no sale del banco.' : ''))) return;
   var b = $('dBtn'); b.disabled = true; b.textContent = 'Dispersando… no cierres la app';
   escribir('appDspDispersar', [d.id, { fecha: d.fecha, efectivo: d.ef, bbva: d.bb, nu: d.nu, fondeadora: d.fo, renovacion: desc || '', anterior: d.cons ? 'CONSOLIDACION' : (a && desc > 0 ? a.id : ''), porPersona: d.cons ? undefined : porP, abonos: d.cons ? [] : abonos,
       esperado: { deudas: d.cons ? {} : d.deudas, anterior: !d.cons && a && desc > 0 ? a.total : 0 }, desglose: d.cons ? [] : desg, referencia: d.ref, nota: d.nota, intEfectivo: d.intS ? d.iEf : '', intBbva: d.intS ? d.iBb : '', intNu: d.intS ? d.iNu : '', intFondeadora: d.intS ? d.iFo : '', cuentaRenovacion: '' }],
