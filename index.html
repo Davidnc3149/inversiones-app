@@ -1564,7 +1564,7 @@ function dspPie(){ var el = $('dPie'), x = dspX(); if (!el || !x || !DP.datos) r
   if (DP.cons) L.push(m(desc) + ' son el saldo de ' + esc(x.consol) + ' (consolidación): no salen de caja');
   else if (a && desc > 0) L.push(Math.abs(desc - a.total) <= 2 ? esc(a.id) + ' queda <b>LIQUIDADO por renovación</b> (' + m(desc) + ')' : esc(a.id) + ': se descuentan ' + m(desc) + '; le quedan ' + m(a.total - desc));
   DP.datos.filas.forEach(function(f, k){ (DP.abonos[k] || []).forEach(function(q){ L.push(esc(q.cred) + ' recibe <b>' + m(q.monto) + '</b> de lo de ' + esc(primer(f.nombre))); }); });
-  el.innerHTML = L.join('<br>');
+  el.innerHTML = L.join('<br>') + '<div id="dPieInt" style="font-size:12.5px;color:var(--mu);margin-top:3px;"></div>';
   var rm = $('dResM'); if (rm) { var ent = Math.round((x.monto - desc - ab) * 100) / 100;   // 21/11/2026: monto a dispersar = crédito nuevo − lo que se liquida
     rm.innerHTML = '<div class="dato"><span>Crédito nuevo ' + esc(DP.id) + '</span><b>' + m(x.monto) + '</b></div>' + (desc > 0 ? '<div class="dato"><span>− ' + (DP.cons ? 'Consolidación' : 'Liquida ' + esc(a ? a.id : '')) + '</span><b style="color:var(--bad)">−' + m(desc) + '</b></div>' : '') +
       (ab > 0 ? '<div class="dato"><span>− Abonos a otros créditos</span><b style="color:var(--bad)">−' + m(ab) + '</b></div>' : '') + '<div class="dato"><span><b>Se entrega</b></span><b style="color:var(--ac);font-size:17px;">' + m(ent) + '</b></div>'; }  dspP4(); }
@@ -1618,7 +1618,12 @@ function dspP4(){ var el = $('d4'); if (!el || !DP || !DP.datos || DP.cons) retu
   if (key !== P4A.key) { P4A.key = key; P4A.prev = null; $('d4P').innerHTML = '<div class="mini">Calculando cómo queda en caja…</div>'; clearTimeout(P4A.t);
     P4A.t = setTimeout(function(){ leer('appDspPreview', [L], function(r){ if (P4A.key !== key) return; P4A.prev = r || []; P4A.items = L; dspP4Pintar(); }, function(e){ if (P4A.key === key) $('d4P').innerHTML = '<div class="aviso r">' + esc(e.message || e) + '</div>'; }); }, 350);
   } else dspP4Pintar(); }
-function dspP4Pintar(){ if (!$('d4P') || !P4A.prev) return; $('d4P').innerHTML = p4Html(P4A.prev, '', dspP4Sal(), DP.id, P4A.items); }
+function capIntTxt(P, s){ var i = 0, c = 0; (P || []).forEach(function(p){ i += Number(p.interes) || 0; c += Number(p.capital) || 0; }); if (!(i > 0.5)) return '';
+  var nm = { EFECTIVO: 'Efectivo', BBVA: 'BBVA', NU: 'NU', FONDEADORA: 'Fondeadora' }, ci = 'BBVA'; ['EFECTIVO', 'NU', 'FONDEADORA'].forEach(function(k){ if ((Number(s[k]) || 0) > (Number(s[ci]) || 0)) ci = k; });
+  var cts = ['EFECTIVO', 'BBVA', 'NU', 'FONDEADORA'].map(function(k){ var v = (Number(s[k]) || 0) + (k === ci ? i : 0); return v > 0.5 ? nm[k] + ' ' + m(v) : ''; }).filter(String).join(' + ');
+  var tot = c + ['EFECTIVO', 'BBVA', 'NU', 'FONDEADORA'].reduce(function(a, k){ return a + (Number(s[k]) || 0); }, 0) + i;
+  return 'De capital: descuento ' + m(c) + ' + ' + cts + ' = ' + m(tot) + '<br>Interés ' + m(i) + ' de las cuotas → entra a intereses de ' + nm[ci] + ' (por eso del banco salen ' + m(tot - c - i) + ')'; }
+function dspP4Pintar(){ if (!$('d4P') || !P4A.prev) return; $('d4P').innerHTML = p4Html(P4A.prev, '', dspP4Sal(), DP.id, P4A.items); if ($('dPieInt')) $('dPieInt').innerHTML = capIntTxt(P4A.prev, dspP4Sal()); }
 function dspCtaRen(){ if (DP.ctaRen) return DP.ctaRen; return p4Def(dspP4Sal()); }
 function dspGuardar(){ var d = DP, x = dspX(), a = dspAnt(), desc = dspDescTotal(), ab = dspAbTotal(), s = num(d.ef) + num(d.bb) + num(d.nu) + num(d.fo) + desc + ab;
   var neg = d.datos.filas.filter(function(f, k){ return dspEntFila(k) < -0.5; }); if (neg.length) { alert('A ' + neg.map(function(f){ return primer(f.nombre); }).join(', ') + ' se le descuenta más de lo que le toca. Quita una palomita o baja un abono.'); return; }
