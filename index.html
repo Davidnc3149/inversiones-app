@@ -212,6 +212,8 @@ function entrar(){ var c = $('cl').value.trim(); if (!c) return; var rec = $('re
   $('app').innerHTML = cargando('Revisando…');
   api({ accion: 'entrar', clave: c }, function(r){ TOKEN = r.token; D = null; R = null; CX = null; DL = null; TAB = location.hash === '#pagos' ? 'pagosd' : (location.hash === '#vencidos' ? 'vencd' : (location.hash === '#tablero' ? 'tablero' : 'hoy')); guardarLocal('ic_app_datos', ''); guardarLocal('ic_app_res', ''); if (rec) guardarLocal('ic_app_token', TOKEN); cargar(); }, function(e){ pantallaLogin(e.message || String(e)); }); }
 function salir(){ if (TOKEN) api({ accion: 'salir', token: TOKEN }, function(){}, function(){}); TOKEN = ''; D = null; R = null; CX = null; DL = null; guardarLocal('ic_app_token', ''); guardarLocal('ic_app_datos', ''); guardarLocal('ic_app_res', ''); cerrarPanel(); menu(false); pantallaLogin(); }
+// 31/12/2026: ↻ Actualizar regresa Cobranza a Todos; 📨 Mensajes del día solo cuando se elige
+function actualizar(){ if (SEGM === 'msj') { SEGM = 'tod'; MSJM = 'rec'; } cargar(); }
 // v1.3: abre al instante con lo último guardado y actualiza por detrás
 function cargar(){
   if (!D) { var g0 = leerLocal('ic_app_datos'); if (g0) { try { D = JSON.parse(g0); } catch (x) { D = null; } } }
@@ -250,11 +252,11 @@ function menuItems(){
 }
 function menu(on){ var d = $('drw'); if (!d) return; if (!on) { d.className = 'drw'; return; }
   d.innerHTML = '<div class="dp" onclick="event.stopPropagation()"><div class="marca" style="font-size:19px;padding:0 8px;">Inversiones Conscientes</div><div class="fecha" style="padding:0 8px;">' + esc(D.yo.nombre) + ' · ' + (adm() ? 'Administrador' : (sup() ? 'Supervisor de promotores' : 'Promotora')) + '</div>' + menuItems() +
-    '<div class="dg">Cuenta</div><button class="di" onclick="menu(false);cargar()">↻ Actualizar datos</button><button class="di" onclick="if(confirm(\'¿Salir?\'))salir()">🚪 Salir</button></div>';
+    '<div class="dg">Cuenta</div><button class="di" onclick="menu(false);actualizar()">↻ Actualizar datos</button><button class="di" onclick="if(confirm(\'¿Salir?\'))salir()">🚪 Salir</button></div>';
   d.className = 'drw on'; }
 function cabeza(sub){ var f = new Date(D.hoy + 'T12:00:00');
   return '<div class="hb"><button class="ham" onclick="menu(true)" aria-label="Menú">☰</button><div class="tt"><div class="marca">' + (sub || 'Inversiones Conscientes') + '</div><div class="fecha">' + (function(t){ return t.charAt(0).toUpperCase() + t.slice(1); })(f.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' })) + '</div></div>' +
-    '<button class="yo" onclick="cargar()" title="Actualizar">↻</button><button class="yo" onclick="menu(true)">' + esc(primer(D.yo.nombre)) + '</button></div>' +
+    '<button class="yo" onclick="actualizar()" title="Actualizar">↻</button><button class="yo" onclick="menu(true)">' + esc(primer(D.yo.nombre)) + '</button></div>' +
     (D._cargando ? '<div class="aviso ok" style="display:flex;gap:8px;align-items:center;"><span class="spin" style="width:14px;height:14px;border-width:2px;"></span>Actualizando… (estos datos son de las ' + esc(D._hora || '') + ')</div>' : '') +
     (!D._cargando && D._viejo ? '<div class="aviso a">Sin conexión: estos datos son de las ' + esc(D._hora || '') + '. Toca ↻ cuando tengas señal.</div>' : ''); }
 function pintar(){ if (!D) return; var V = { tablero: function(){ vTablero(); }, pagosd: vPagosD, vencd: vVencD, hoy: vHoy, creditos: vCreditos, cobrar: vCobrar, pagos: vPagos, caja: vCaja, movs: vMovs, proy: vProy, presu: vPresu, prom: vProm, dispersar: vDispersar, revisar: vRevisar, nuevo: vNuevo, modificar: vModificar, reportes: vReportes };
@@ -605,8 +607,9 @@ function vCobrar(){ var p0 = CBM_R; CBM_R = SEGM === 'msj' ? MSJM : SEGM; try { 
 function vCobrar0(){ if ((SEGM === 'dem' || SEGM === 'tod') && !czOn()) SEGM = 'rec'; if (czOn() && !vCobrar._sup) { vCobrar._sup = 1; SEGM = 'tod'; } var M = D.mensajes || {}, todos = SEGM === 'rec' ? (M.recordatorio || []) : (M.atrasos || []);
   var noDet = function(x){ var c = credDe(x.idCred); return !(czOn() && c && c.detenido); };   // 28/12/2026: en Cobranza lo en demanda o garantía va en su propio botón
   var cuenta = function(L, k){ return L.filter(function(x){ return noDet(x) && tipoK(credDe(x.idCred)) === k; }).length; };
-  if (!vCobrar._ya) { vCobrar._ya = 1; var tot = function(k){ return activos().filter(function(c){ return tipoK(c) === k; }).length; };   // 29/12/2026: arranca en el tipo que sí tiene créditos if (!tot(SEGT)) { var k1 = ['G','C','S'].filter(function(k){ return tot(k) > 0; })[0]; if (k1) SEGT = k1; }
-    if (!cuenta(SEGM === 'rec' ? (M.recordatorio || []) : (M.atrasos || []), SEGT)) SEGM = SEGM === 'rec' ? 'atr' : 'rec'; }
+  if (!vCobrar._ya) { vCobrar._ya = 1; var tot = function(k){ return activos().filter(function(c){ return tipoK(c) === k; }).length; };
+    if (!tot(SEGT)) { var k1 = ['G','C','S'].filter(function(k){ return tot(k) > 0; })[0]; if (k1) SEGT = k1; }
+    if (!czOn() && !cuenta(SEGM === 'rec' ? (M.recordatorio || []) : (M.atrasos || []), SEGT)) SEGM = SEGM === 'rec' ? 'atr' : 'rec'; }
   todos = SEGM === 'rec' ? (M.recordatorio || []) : (M.atrasos || []);
   var L = CB_Q ? cbBusca(todos, CB_Q) : todos.filter(function(x){ return tipoK(credDe(x.idCred)) === SEGT; });
   if (czOn()) L = [];   // 29/12/2026: Todos · Vencidos · Al corriente · Demanda con la misma lista de créditos (al tocar, la ficha con su tarjeta de cobranza)
