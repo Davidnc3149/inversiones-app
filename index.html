@@ -599,7 +599,9 @@ function ctCaja(x){ if (!x.contrato) return ''; var c = x.contrato, vd = c.estad
     '<span><b>' + t + '</b>' + ' · capital ' + m(c.capital) + (c.prorrogas ? ' · ' + c.prorrogas + ' prórroga' + (c.prorrogas > 1 ? 's' : '') : '') +
     '<small style="display:block;color:var(--mu);font-size:11.5px;margin-top:1px;">' + (ctOn(x) ? 'Recordatorio incluido al final del mensaje' : 'Sin recordatorio') + '</small></span></label>'; }
 function moListo(x){ return !(moOn(x) && MO_DAT[x.idCred] === 'c'); }
-function vCobrar(){ var p0 = CBM_R; CBM_R = SEGM; try { vCobrar0(); } finally { CBM_R = p0; } }
+var MSJM = 'rec';   // 31/12/2026: 📨 Mensajes del día en Cobranza: 'rec' recordatorio hoy y mañana · 'pen' pago pendiente · 'atr' atrasos
+function msjLista(k){ var M = D.mensajes || {}; return k === 'rec' ? (M.recordatorio || []) : (k === 'pen' ? (M.pendiente || []) : (M.atrasos || [])); }
+function vCobrar(){ var p0 = CBM_R; CBM_R = SEGM === 'msj' ? MSJM : SEGM; try { vCobrar0(); } finally { CBM_R = p0; } }
 function vCobrar0(){ if ((SEGM === 'dem' || SEGM === 'tod') && !czOn()) SEGM = 'rec'; if (czOn() && !vCobrar._sup) { vCobrar._sup = 1; SEGM = 'tod'; } var M = D.mensajes || {}, todos = SEGM === 'rec' ? (M.recordatorio || []) : (M.atrasos || []);
   var noDet = function(x){ var c = credDe(x.idCred); return !(czOn() && c && c.detenido); };   // 28/12/2026: en Cobranza lo en demanda o garantía va en su propio botón
   var cuenta = function(L, k){ return L.filter(function(x){ return noDet(x) && tipoK(credDe(x.idCred)) === k; }).length; };
@@ -608,29 +610,34 @@ function vCobrar0(){ if ((SEGM === 'dem' || SEGM === 'tod') && !czOn()) SEGM = '
   todos = SEGM === 'rec' ? (M.recordatorio || []) : (M.atrasos || []);
   var L = CB_Q ? cbBusca(todos, CB_Q) : todos.filter(function(x){ return tipoK(credDe(x.idCred)) === SEGT; });
   if (czOn()) L = [];   // 29/12/2026: Todos · Vencidos · Al corriente · Demanda con la misma lista de créditos (al tocar, la ficha con su tarjeta de cobranza)
+  var EM = SEGM === 'msj' ? MSJM : SEGM;   // 31/12/2026: en 📨 Mensajes del día la lista es la de la plantilla (recordatorio · pago pendiente · atrasos)
+  if (SEGM === 'msj') { todos = msjLista(MSJM); L = CB_Q ? cbBusca(todos, CB_Q) : todos.filter(function(x){ return tipoK(credDe(x.idCred)) === SEGT; }); }
   var h = '<div class="w">' + cabeza('Cobranza') + (czOn() ? czKpi() : '') + agendaHtml() +
     '<input class="bus" id="cbq" placeholder="Buscar nombre, CR-0000, integrante o teléfono" value="' + esc(CB_Q) + '" oninput="CB_Q=this.value;cbPinta()">' +
     (CB_Q ? '<div class="mini" style="margin:-4px 0 8px;">Buscando en grupales, compuestos y simples · <a href="#" onclick="CB_Q=\'\';vCobrar();return false;" style="color:var(--ac);font-weight:700;">quitar búsqueda</a></div>' : '') +
     '<div class="seg3">' + [['G','Grupales'],['C','Ind. compuesto'],['S','Ind. simple']].map(function(t){ var n = czOn() ? activos().filter(function(c){ return tipoK(c) === t[0]; }).length : cuenta(M.recordatorio || [], t[0]) + cuenta(M.atrasos || [], t[0]); return '<button class="' + (SEGT === t[0] ? 'on' : '') + '" onclick="SEGT=\'' + t[0] + '\';vCobrar()">' + t[1] + ' ' + n + '</button>'; }).join('') + '</div>' +
     (czOn() ? czSeg() : '<div class="seg"><button class="' + (SEGM === 'rec' ? 'on' : '') + '" onclick="SEGM=\'rec\';vCobrar()">Recordatorio hoy y mañana (' + cuenta(M.recordatorio || [], SEGT) + ')</button><button class="' + (SEGM === 'atr' ? 'on' : '') + '" onclick="SEGM=\'atr\';vCobrar()">Atrasos (' + cuenta(M.atrasos || [], SEGT) + ')</button></div>') +
-    ((M.errorRec || M.errorAtr) ? '<div class="aviso a">No se pudieron armar algunos mensajes: ' + esc(M.errorRec || M.errorAtr) + '</div>' : '');
+    (SEGM === 'msj' ? '<div class="mini" style="margin:-2px 0 6px;">Igual que la plantilla de Mensajes del día:</div><div class="seg">' + [['rec', 'Recordatorio · hoy y mañana'], ['pen', 'Pago pendiente'], ['atr', 'Atrasos']].map(function(b){
+        return '<button class="' + (MSJM === b[0] ? 'on' : '') + '" style="' + (MSJM === b[0] ? 'background:#1d2433;border-color:#1d2433;color:#fff;' : '') + '" onclick="MSJM=\'' + b[0] + '\';vCobrar()">' + b[1] + ' (' + msjCuenta(b[0]) + ')</button>'; }).join('') + '</div>' +
+        (MSJM === 'pen' ? '<p class="mini" style="margin-top:-2px;">Lo que vencía hoy y todavía no se paga. En la plantilla se usa después de las 6:00 p.m.</p>' : '') : '') +
+    ((M.errorRec || M.errorAtr || M.errorPen) ? '<div class="aviso a">No se pudieron armar algunos mensajes: ' + esc(M.errorRec || M.errorAtr || M.errorPen) + '</div>' : '');
   // 15/11/2026: lista compacta. El mensaje se despliega con "Ver mensaje"; botones WhatsApp · Copiar · Ya pagó. Los ya enviados bajan al final.
-  if (SEGM === 'atr') L = L.slice().sort(function(a, b){ var ca = credDe(a.idCred) || {}, cb = credDe(b.idCred) || {};   // 14/12/2026: orden elegido; lo en demanda al final
+  if (EM === 'atr' && L.length) L = L.slice().sort(function(a, b){ var ca = credDe(a.idCred) || {}, cb = credDe(b.idCred) || {};   // 14/12/2026: orden elegido; lo en demanda al final
     return (ca.detenido ? 1 : 0) - (cb.detenido ? 1 : 0) || (ORDV === 'dias' ? (b.dias - a.dias || b.falta - a.falta) : (b.falta - a.falta || b.dias - a.dias)); });
   var env = L.filter(function(x){ return x.enviado; }).length, Lo = L.filter(function(x){ return !x.enviado; }).concat(L.filter(function(x){ return x.enviado; }));
   if (czOn()) Lo = juntarNom(Lo);
   var tExt = 0, tOk = true, tAlg = false; L.forEach(function(x){ if (!moOn(x)) return; tAlg = true; var e = moExtra(x); if (e) tExt += e.suma; else if (MO_DAT[x.idCred] === 'c') tOk = false; });
-  h += L.length ? '<div class="cbz"><span>Total ' + m(L.reduce(function(s, x){ return s + x.falta; }, 0)) + (tOk && tExt > 0.5 ? ' <span style="color:var(--bad)">+ ' + m(tExt) + '</span>' : (tAlg && !tOk ? ' <span style="color:var(--mu)">· calculando…</span>' : '')) + '</span><span>Enviados ' + env + ' de ' + L.length + '</span></div><div class="bar" style="margin:0 0 10px;"><i style="width:' + Math.round(env / L.length * 100) + '%"></i></div>' + (SEGM === 'atr' && L.length > 1 ? ordBtn('vCobrar()') : '') +
-    Lo.map(cbGrp(Lo, function(x){ var k = todos.indexOf(x), c = credDe(x.idCred), ky = SEGM + '|' + x.idVenc, md = moExtra(x);
+  h += L.length ? '<div class="cbz"><span>Total ' + m(L.reduce(function(s, x){ return s + x.falta; }, 0)) + (tOk && tExt > 0.5 ? ' <span style="color:var(--bad)">+ ' + m(tExt) + '</span>' : (tAlg && !tOk ? ' <span style="color:var(--mu)">· calculando…</span>' : '')) + '</span><span>Enviados ' + env + ' de ' + L.length + '</span></div><div class="bar" style="margin:0 0 10px;"><i style="width:' + Math.round(env / L.length * 100) + '%"></i></div>' + (EM === 'atr' && L.length > 1 ? ordBtn('vCobrar()') : '') +
+    Lo.map(cbGrp(Lo, function(x){ var k = todos.indexOf(x), c = credDe(x.idCred), ky = (SEGM === 'msj' ? 'm' : '') + EM + '|' + x.idVenc, md = moExtra(x);
     if (c && !CB_EXP[ky]) return cbFila(x, c, ky, md);   // 14/12/2026: todos en lista; al tocar se abre la tarjeta completa
-    return cbTarjeta(x, k, ky, SEGM, true); })).join('')
-    : czOn() ? '' : '<div class="vacio">' + (SEGM === 'rec' ? 'No hay pagos de este tipo que venzan hoy o mañana.' : 'No hay atrasos de este tipo. 🎉') + '</div>';
-  if (czOn()) h += czExtra(L);
+    return cbTarjeta(x, k, ky, EM, true); })).join('')
+    : (czOn() && SEGM !== 'msj') ? '' : '<div class="vacio">' + (EM === 'rec' ? 'No hay pagos de este tipo que venzan hoy o mañana.' : (EM === 'pen' ? 'No hay pagos pendientes de hoy de este tipo.' : 'No hay atrasos de este tipo. 🎉')) + '</div>';
+  if (czOn() && SEGM !== 'msj') h += czExtra(L);
   $('app').innerHTML = h + (czOn() && !L.length ? '' : '<p class="mini">Son los mismos mensajes de "Mensajes del día". "Copiar mensaje" lo copia para pegarlo en el chat y lo marca como enviado.</p>') + '</div>'; }
 var CB_AB = {}, CB_Q = '', CB_EXP = {};
 // 28/12/2026: la TARJETA DE COBRANZA es una sola: se usa en la lista de Cobrar/Cobranza (al tocar a alguien) y arriba de la ficha del crédito.
 var FCB = null, CBM_R = '', CBF = false;   // FCB = {id, modo} de la tarjeta en la ficha abierta · CBM_R = modo mientras se pinta · CBF = se pinta en la ficha
-function cbM(){ return CBM_R || (fichaAb() ? FCB.modo : SEGM); }
+function cbM(){ return CBM_R || (fichaAb() ? FCB.modo : (SEGM === 'msj' ? MSJM : SEGM)); }
 function fichaAb(){ return !!(FCB && $('panel').style.display === 'block' && $('panel').querySelector('#fcb')); }
 function cbRe(){ var y = scrollY; if (TAB === 'cobrar') vCobrar(); scrollTo(0, y); if (fichaAb()) ficha(FCB.id); }
 function cbTarjeta(x, k, ky, modo, lista){ var p0 = CBM_R; CBM_R = modo;
@@ -658,8 +665,9 @@ function czKpi(){ var A = activos(), v = A.filter(function(c){ return c.vencido 
 function czCls(){ var A0 = activos(), A = CB_Q ? buscaCreds(A0, CB_Q) : A0.filter(function(c){ return tipoK(c) === SEGT; });
   var pf = function(c){ return c.prox ? fechaT(c.prox.fecha) : 9e15; };
   return { V: A.filter(function(c){ return c.vencido > 0.5 && !c.detenido; }).sort(ordVenc), C: A.filter(function(c){ return !(c.vencido > 0.5) && !c.detenido; }).sort(function(a, b){ return pf(a) - pf(b); }), D: A.filter(function(c){ return c.detenido; }), n: A.length }; }
+function msjCuenta(k){ var L = msjLista(k); return CB_Q ? cbBusca(L, CB_Q).length : L.filter(function(x){ return tipoK(credDe(x.idCred)) === SEGT; }).length; }
 function czSeg(){ var K = czCls();
-  return '<div class="seg">' + [['tod', 'Todos', K.n], ['atr', 'Vencidos', K.V.length], ['rec', 'Al corriente', K.C.length], ['dem', 'Demanda / garantía', K.D.length]].map(function(b){
+  return '<div class="seg">' + [['tod', 'Todos', K.n], ['atr', 'Vencidos', K.V.length], ['rec', 'Al corriente', K.C.length], ['dem', 'Demanda / garantía', K.D.length], ['msj', '📨 Mensajes del día', msjCuenta('rec') + msjCuenta('pen') + msjCuenta('atr')]].map(function(b){
     return '<button class="' + (SEGM === b[0] ? 'on' : '') + '" onclick="SEGM=\'' + b[0] + '\';vCobrar()">' + b[1] + ' (' + b[2] + ')</button>'; }).join('') + '</div>'; }
 function czExtra(L){ var ids = {}; L.forEach(function(x){ ids[String(x.idCred).toUpperCase()] = 1; }); var K = czCls();
   var fila = function(c, md){ return filaCred(c, md === 'prox' && !c.prox ? 'debe' : md); }, vac = function(t){ return '<div class="vacio">' + t + '</div>'; };
@@ -676,10 +684,10 @@ function cbFila(x, c, ky, md){ var nI = (c.integrantes || []).filter(function(i)
   var prN = Object.keys(pr).filter(function(k){ return (k === String(x.idCred).toUpperCase() || k.indexOf(String(x.idCred).toUpperCase() + '|') === 0) && pr[k].estado === 'pendiente'; }).length;
   var ct = x.contrato ? (x.contrato.estado === 'TERMINA' ? ' · <span style="color:#a86a12">📄 fin de contrato</span>' : ' · <span style="color:var(--bad)">📄 contrato vencido</span>') :
     (c && c.fin && c.fin.ns && c.fin.vencida ? ' · <span style="color:var(--bad)">📕 contrato terminado</span>' : '');   // 19/12/2026: grupales y compuestos
-  return '<button class="f" style="width:100%;' + (SEGM === 'atr' ? 'border-left:4px solid var(--bad);' : '') + '" onclick="CB_EXP[\'' + ky + '\']=1;cbRe()">' +
-    '<div class="av' + (SEGM === 'atr' ? ' r' : '') + '">' + esc(ini(x.nombre)) + '</div><div class="tx"><div class="nm">' + esc(corto(x.nombre)) + '</div>' +
-    '<div class="dt">' + (c && c.cobra ? '<b style="color:#5b3f9e;">🎯 ' + esc(tit(c.cobra.nombre).split(' ')[0]) + '</b> · ' : '') + esc(x.idCred) + (SEGM === 'atr' ? ' · <b style="color:var(--bad)">' + x.dias + ' d</b>' + (c.modalidad === 'GRUPAL' ? (nI ? ' · ' + nI + ' deben' : '') : (x.detalle ? ' · ' + esc(x.detalle.split(' ')[0]) + ' pago' + (x.detalle.split(' ')[0] === '1' ? '' : 's') : '')) : ' · vence ' + esc(x.fecha.slice(0, 5))) + ct + (c.detenido ? ' · <b style="color:#7a5bc4">' + (/^GARANT/i.test(c.detenido) ? '🔧 garantía' : '⚖️ demanda') + '</b>' : '') + (prN ? ' · 🤝 ' + prN : '') + (segUlt(x.idCred) && (sup() || adm()) ? ' · ' + SEG_IC[segUlt(x.idCred)[1]] : '') + ' · <span style="color:var(--ac)">abrir ▾</span></div></div>' +
-    '<div class="mt"' + (SEGM === 'atr' ? ' style="color:var(--bad)"' : '') + '>' + m(x.falta) + (md && md.suma > 0.5 ? '<small style="color:var(--bad)">+ ' + m(md.suma) + '</small>' : '') + '</div></button>'; }
+  return '<button class="f" style="width:100%;' + (cbM() === 'atr' ? 'border-left:4px solid var(--bad);' : '') + '" onclick="CB_EXP[\'' + ky + '\']=1;cbRe()">' +
+    '<div class="av' + (cbM() === 'atr' ? ' r' : '') + '">' + esc(ini(x.nombre)) + '</div><div class="tx"><div class="nm">' + esc(corto(x.nombre)) + '</div>' +
+    '<div class="dt">' + (c && c.cobra ? '<b style="color:#5b3f9e;">🎯 ' + esc(tit(c.cobra.nombre).split(' ')[0]) + '</b> · ' : '') + esc(x.idCred) + (cbM() === 'atr' ? ' · <b style="color:var(--bad)">' + x.dias + ' d</b>' + (c.modalidad === 'GRUPAL' ? (nI ? ' · ' + nI + ' deben' : '') : (x.detalle ? ' · ' + esc(x.detalle.split(' ')[0]) + ' pago' + (x.detalle.split(' ')[0] === '1' ? '' : 's') : '')) : ' · vence ' + esc(x.fecha.slice(0, 5))) + ct + (c.detenido ? ' · <b style="color:#7a5bc4">' + (/^GARANT/i.test(c.detenido) ? '🔧 garantía' : '⚖️ demanda') + '</b>' : '') + (prN ? ' · 🤝 ' + prN : '') + (segUlt(x.idCred) && (sup() || adm()) ? ' · ' + SEG_IC[segUlt(x.idCred)[1]] : '') + ' · <span style="color:var(--ac)">abrir ▾</span></div></div>' +
+    '<div class="mt"' + (cbM() === 'atr' ? ' style="color:var(--bad)"' : '') + '>' + m(x.falta) + (md && md.suma > 0.5 ? '<small style="color:var(--bad)">+ ' + m(md.suma) + '</small>' : '') + '</div></button>'; }
 function cbBusca(L, texto){ var q = norm(texto).trim(), nm = String(texto || '').replace(/\D/g, '');
   return L.filter(function(x){ var c = credDe(x.idCred) || {};
     if (nm && String(x.idCred).replace(/\D/g, '').slice(-nm.length) === nm) return true;
@@ -1164,13 +1172,13 @@ function vTablero(fresco){
 }
 
 function cbVer(ky){ CB_AB[ky] = !CB_AB[ky]; cbRe(); }
-function cbCopiar(k){ var L = cbM() === 'rec' ? D.mensajes.recordatorio : D.mensajes.atrasos, x = L[k]; if (!x) return;
+function cbCopiar(k){ var L = msjLista(cbM()), x = L[k]; if (!x) return;
   var ok = function(){ var t = $('toast'); if (t) { t.textContent = 'Mensaje copiado'; t.classList.add('on'); setTimeout(function(){ t.classList.remove('on'); }, 1600); } else alert('Mensaje copiado.'); };
   var t0 = msgTx(x);
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t0).then(ok, function(){ prompt('Copia el mensaje:', t0); }); else prompt('Copia el mensaje:', t0); }
-function marcarEnviado(k){ var md0 = cbM(), L = md0 === 'rec' ? D.mensajes.recordatorio : D.mensajes.atrasos, x = L[k]; if (!x || x.enviado) return;
+function marcarEnviado(k){ var md0 = cbM(), L = msjLista(md0), x = L[k]; if (!x || x.enviado) return;
   x.enviado = 'ahora'; setTimeout(function(){ cbRe(); }, 400);
-  api({ accion: 'api', token: TOKEN, fn: 'appEnviado', args: [Object.assign({ idVenc: x.idVenc, idCred: x.idCred, nombre: x.nombre, tel: x.tel, falta: x.falta, modo: md0 === 'rec' ? 'RECORDATORIO' : 'ATRASOS' }, envExtra(x))] },
+  api({ accion: 'api', token: TOKEN, fn: 'appEnviado', args: [Object.assign({ idVenc: x.idVenc, idCred: x.idCred, nombre: x.nombre, tel: x.tel, falta: x.falta, modo: md0 === 'rec' ? 'RECORDATORIO' : (md0 === 'pen' ? 'PENDIENTE' : 'ATRASOS') }, envExtra(x))] },
     function(r){ x.enviado = r.hora; guardarLocal('ic_app_datos', JSON.stringify(D)); cbRe(); }, function(){ x.enviado = ''; cbRe(); }); }
 
 // ---------- PAGOS: registrar / modificar o anular ----------
