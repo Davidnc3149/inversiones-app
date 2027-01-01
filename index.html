@@ -713,7 +713,6 @@ function czExtra(L){ var ids = {}; L.forEach(function(x){ ids[String(x.idCred).t
   if (SEGM === 'atr') { var env = czEnv(), ne = K.V.filter(function(c){ return env[c.id]; }).length, tv = K.V.reduce(function(a, c){ return a + c.vencido; }, 0);
     return K.V.length ? '<div class="cbz"><span>Total ' + m(tv) + '</span><span>Mensaje enviado hoy: ' + ne + ' de ' + K.V.length + '</span></div><div class="bar" style="margin:0 0 10px;"><i style="width:' + Math.round(ne / K.V.length * 100) + '%"></i></div>' + (K.V.length > 1 ? ordBtn('vCobrar()') : '') + sec('Vencidos', 1, '', K.V, 'venc') : vac('Sin vencidos de este tipo. 🎉'); }
   if (SEGM === 'rec') return sec('Al corriente', 0, '', K.C, 'prox') || vac('No hay créditos al corriente de este tipo.');
-  if (SEGM === 'rec') return sec(L.length ? 'También al corriente' : 'Al corriente', 0, L.length ? 'Su pago vence más adelante: todavía no toca recordatorio.' : 'Nadie de este tipo vence hoy ni mañana.', K.C.filter(function(c){ return !ids[c.id]; }), 'prox') || (L.length ? '' : vac('No hay créditos al corriente de este tipo.'));
   return sec(L.length ? 'Vencidos sin mensaje' : 'Vencidos', 1, 'Deben pero hoy no tienen mensaje armado (sin teléfono o ya se les mandó).', K.V.filter(function(c){ return !ids[c.id]; }), 'venc') || (L.length ? '' : vac('Sin vencidos de este tipo. 🎉')); }
 function cbFila(x, c, ky, md){ var nI = (c.integrantes || []).filter(function(i){ return i.debe > 0.5; }).length, pr = (D.promesas || {});
   var prN = Object.keys(pr).filter(function(k){ return (k === String(x.idCred).toUpperCase() || k.indexOf(String(x.idCred).toUpperCase() + '|') === 0) && pr[k].estado === 'pendiente'; }).length;
@@ -734,19 +733,6 @@ function cbPinta(){ var e = $('cbq'), p = e ? e.selectionStart : 0; vCobrar(); v
 // visita, nota) como línea de tiempo junto con los mensajes enviados y las promesas. Se guarda en la hoja GESTION_COBRANZA.
 var SEG_AB = {}, SEG_T = {}, SEG_TX = {}, SEG_RC = {};
 var INT_AB = {};
-// 31/12/2026: la Agenda ya no se muestra en Cobranza (pidió David). 29/12/2026: 📅 AGENDA de cobranza: "volver a contactar" del seguimiento + promesas pendientes (vencidas, de hoy y de los próximos 2 días)
-var AG_AB = null;
-function intNom(id, ii){ var c = credDe(id), x = c && (c.integrantes || []).filter(function(i){ return String(i.id).toUpperCase() === String(ii).toUpperCase(); })[0]; return x ? corto(x.nombre) : ii; }
-function agendaItems(){ var hoy = new Date(D.hoy + 'T00:00:00'), dd = function(iso){ return Math.round((new Date(iso + 'T00:00:00') - hoy) / 864e5); }, L = [];
-  (D.agenda || []).forEach(function(a){ if (!credDe(a.idCred)) return; var d = dd(a.fecha); if (d <= 2) L.push({ d: d, id: a.idCred, n: a.nombre || (credDe(a.idCred) || {}).nombre || '', q: '📞 Volver a contactar', t: (a.idInt ? intNom(a.idCred, a.idInt) + ' · ' : '') + (a.tipo || '') + (a.det ? ': ' + a.det : ''), qn: a.quien }); });
-  Object.keys(D.promesas || {}).forEach(function(k){ var p = D.promesas[k]; if (!p || p.estado !== 'pendiente' || !p.fecha) return; var f = p.fecha.split('/'), d = dd(f[2] + '-' + f[1] + '-' + f[0]); var id = k.split('|')[0]; if (d > 2 || !credDe(id)) return;
-    L.push({ d: d, id: id, n: (credDe(id) || {}).nombre || '', q: '🤝 Promesa ' + m(p.monto), t: (k.indexOf('|') > 0 ? intNom(id, k.split('|')[1]) + ' · ' : '') + (p.nota || ''), qn: String(p.quien || '').replace(/\s*\(app\)$/, '') }); });
-  return L.sort(function(a, b){ return a.d - b.d; }); }
-function agendaHtml(){ var L = agendaItems(); if (!L.length) return ''; var hoyN = L.filter(function(x){ return x.d <= 0; }).length, ab = AG_AB === null ? hoyN > 0 : AG_AB;
-  var cuando = function(d){ return d < 0 ? '<b style="color:#c53030;">hace ' + (-d) + ' d</b>' : d === 0 ? '<b style="color:#126b4c;">Hoy</b>' : d === 1 ? 'Mañana' : 'En ' + d + ' días'; };
-  return '<div class="msg" style="margin:8px 0 10px;border-left:4px solid #5b3f9e;"><div style="display:flex;justify-content:space-between;cursor:pointer;" onclick="AG_AB=' + (ab ? 'false' : 'true') + ';cbRe()"><b>📅 Agenda' + (hoyN ? ' · ' + hoyN + ' para hoy' : '') + '</b><span class="mini">' + L.length + ' ' + (ab ? '▴' : '▾') + '</span></div>' +
-    (ab ? L.map(function(x){ return '<div style="padding:6px 0;border-top:1px solid var(--ln);font-size:12px;cursor:pointer;" onclick="ficha(\'' + esc(x.id) + '\')"><div style="display:flex;justify-content:space-between;gap:6px;"><b>' + esc(corto(x.n)) + '</b><span>' + cuando(x.d) + '</span></div>' +
-      '<div class="mini">' + esc(x.id) + ' · ' + x.q + (x.t ? ' · ' + esc(x.t) : '') + (x.qn ? ' · ' + esc(corto(x.qn)) : '') + '</div></div>'; }).join('') : '') + '</div>'; }
 var SEG_IC = { NO_LLAMADA: '📵', NO_MENSAJE: '💬', NO_AMBOS: '🚫', CONTESTO: '✅', INTERVENCION: '🙋', VISITA: '🏠', NOTA: '📝', MENSAJE: '📨', PROMESA: '🤝' };
 var SEG_TX0 = { NO_LLAMADA: 'No contesta llamadas', NO_MENSAJE: 'No contesta mensajes', NO_AMBOS: 'No contesta mensajes ni llamadas', CONTESTO: 'Contestó', INTERVENCION: 'Se pidió intervención al promotor', VISITA: 'Visita', NOTA: 'Nota' };
 function segL(id){ return (D.seguimiento || {})[String(id).toUpperCase()] || []; }
@@ -793,7 +779,6 @@ function segGuardar(idCred, ky, id){
   escribir('appGestion', [{ idCred: idCred, tipo: tp, detalle: det, promotor: prom, recontacto: rc }], function(r){
     D.seguimiento = D.seguimiento || {}; var k = String(idCred).toUpperCase();
     if (!(r && r.repetida)) (D.seguimiento[k] = D.seguimiento[k] || []).unshift([(r && r.t) || Date.now(), tp, SEG_TX0[tp] + (tp === 'INTERVENCION' && prom ? ' (' + prom + ')' : '') + (det ? ': ' + det : ''), D.yo.nombre, 'G', { det: det, rc: rc }]);
-    if (rc && !(r && r.repetida)) { var cc = credDe(idCred); D.agenda = (D.agenda || []).filter(function(a){ return !(a.idCred === k && !a.idInt); }); D.agenda.push({ fecha: rc, idCred: k, idInt: '', nombre: cc ? cc.nombre : '', tipo: SEG_TX0[tp], det: det, quien: D.yo.nombre }); }
     SEG_T[ky] = ''; SEG_TX[ky] = ''; SEG_RC[ky] = ''; vuelve();
     var t = $('toast'); if (t) { t.textContent = 'Guardado en el seguimiento'; t.classList.add('on'); setTimeout(function(){ t.classList.remove('on'); }, 1600); }
   }, function(e){ alert(e.message || e); vuelve(); });
@@ -1668,7 +1653,6 @@ function capIntTxt(P, s){ var i = 0, c = 0; (P || []).forEach(function(p){ i += 
   var tot = c + ['EFECTIVO', 'BBVA', 'NU', 'FONDEADORA'].reduce(function(a, k){ return a + (Number(s[k]) || 0); }, 0) + i;
   return 'De capital: descuento ' + m(c) + ' + ' + cts + ' = ' + m(tot) + '<br>Interés ' + m(i) + ' de las cuotas → entra a intereses de ' + nm[ci] + ' (por eso del banco salen ' + m(tot - c - i) + ')'; }
 function dspP4Pintar(){ if (!$('d4P') || !P4A.prev) return; $('d4P').innerHTML = p4Html(P4A.prev, '', dspP4Sal(), DP.id, P4A.items); if ($('dPieInt')) $('dPieInt').innerHTML = capIntTxt(P4A.prev, dspP4Sal()); }
-function dspCtaRen(){ if (DP.ctaRen) return DP.ctaRen; return p4Def(dspP4Sal()); }
 function dspGuardar(){ var d = DP, x = dspX(), a = dspAnt(), desc = dspDescTotal(), ab = dspAbTotal(), s = num(d.ef) + num(d.bb) + num(d.nu) + num(d.fo) + desc + ab;
   var neg = d.datos.filas.filter(function(f, k){ return dspEntFila(k) < -0.5; }); if (neg.length) { alert('A ' + neg.map(function(f){ return primer(f.nombre); }).join(', ') + ' se le descuenta más de lo que le toca. Quita una palomita o baja un abono.'); return; }
   if (a && !a.confiable && desc > a.total + 1) { alert('El descuento es mayor a lo que debe ' + a.id + ' (' + m(a.total) + ').'); return; }
