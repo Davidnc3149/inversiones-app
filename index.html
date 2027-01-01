@@ -1948,6 +1948,8 @@ function movPintar(){ var v = MV, t = v.tipo, ctas = ['EFECTIVO','BBVA','NU','FO
     var Lc = v.clasif === 'GIOVANNI' ? pers.map(function(c){ return c.n; }) : cats; if (Lc.indexOf(v.categoria) < 0) v.categoria = Lc[0] || ''; h += sel('categoria', Lc, 'Categoría'); }
   if (['GASTO','RENDIMIENTO','AJUSTE'].indexOf(t) >= 0) h += sel('bolsa', [['INTERES','Intereses'],['CAPITAL','Capital']], '¿De qué subcuenta?');
   if (t === 'TRASPASO') h += sel('bolsa', [['','Automático (solo capital)'],['INTERES','Intereses'],['CAPITAL','Capital'],['PROPORCIONAL','Proporcional']], '¿Qué se mueve?');
+  if (t === 'TRASPASO' && v.bolsa === 'INTERES') h += sel('entra', [['','Como intereses'],['CAPITAL','Como capital (se reinvierte)']], '¿Cómo entra a ' + v.destino + '?');   // 01/01/2027: igual que la computadora
+  if (!(t === 'TRASPASO' && v.bolsa === 'INTERES')) v.entra = '';
   if (['APORTACION','RETIRO','RENDIMIENTO'].indexOf(t) >= 0) { if (!v.idOrigen && ors[0]) v.idOrigen = ors[0].id; h += sel('idOrigen', ors.map(function(o){ return [o.id, o.id + ' · ' + o.nombre]; }), 'Inversionista'); }
   if (v.bolsa && t !== 'TRASPASO' && ['GASTO','RENDIMIENTO','AJUSTE'].indexOf(t) < 0) v.bolsa = '';
   h += '<label class="fld">' + (t === 'CONTEO' ? 'Saldo contado' : 'Monto') + '<input type="number" inputmode="decimal" value="' + esc(v.monto) + '" oninput="MV.monto=this.value" style="font-size:18px;"></label>' +
@@ -1961,11 +1963,19 @@ function movGuardar(){ var v = MV, t = v.tipo, p = { fecha: v.fecha, tipo: t, mo
   var usaO = ['GASTO','TRASPASO','RETIRO','RENDIMIENTO','REINVERSION'].indexOf(t) >= 0 || (t === 'AJUSTE' && v.ajuste === 'RESTA'), usaD = ['TRASPASO','APORTACION','CONTEO'].indexOf(t) >= 0 || (t === 'AJUSTE' && v.ajuste === 'SUMA');
   if (usaO) p.origen = v.origen; if (usaD) p.destino = v.destino; if (t === 'GASTO') { p.categoria = v.categoria; p.clasif = v.clasif; }
   if (['GASTO','RENDIMIENTO','AJUSTE','TRASPASO'].indexOf(t) >= 0) p.bolsa = v.bolsa; if (['APORTACION','RETIRO','RENDIMIENTO'].indexOf(t) >= 0) p.idOrigen = v.idOrigen;
+  if (v.entra === 'CAPITAL') p.entra = 'CAPITAL';
+  var cuO = CX && CX.caja && CX.caja.activa && p.origen ? CX.caja.cuentas.filter(function(x){ return x.cuenta === p.origen; })[0] : null, ciO = cuO ? Math.max(0, Math.round(cuO.interes * 100) / 100) : null;
+  if ((t === 'GASTO' || t === 'RENDIMIENTO') && p.bolsa === 'INTERES' && ciO !== null && p.monto > ciO + 0.5) {   // 01/01/2027: como la computadora, ofrece partirlo
+    if (ciO <= 0.5) { if (!confirm(p.origen + ' no tiene intereses hoy. ¿Registrar todo desde el CAPITAL?')) return; p.bolsa = 'CAPITAL'; }
+    else { if (!confirm('Intereses de ' + p.origen + ': solo ' + m(ciO) + ' y el movimiento es de ' + m(p.monto) + '.\n\n¿Partirlo?\n· ' + m(ciO) + ' desde INTERESES\n· ' + m(p.monto - ciO) + ' desde CAPITAL')) return; p.partir = true; } }
   if (!(p.monto > 0) && t !== 'CONTEO') { alert('Escribe el monto.'); return; } if (String(v.monto).trim() === '') { alert('Escribe el monto.'); return; }
-  if (!confirm('¿Registrar ' + MT[t] + ' por ' + m(p.monto) + (p.origen ? ' de ' + p.origen : '') + (p.destino ? ' a ' + p.destino : '') + '?')) return;
-  var b = $('mvB'); b.disabled = true; b.textContent = 'Registrando…';
-  escribir('appCajaMov', [p], function(r){ CX = null; abrirPanel('<div class="w"><div class="big">✅ Registrado</div><div class="aviso ok">' + esc(r.texto || r.id || '') + (r.repetido ? '<br>(ya se había registrado: no se duplicó)' : '') + '</div><button class="btn bp" onclick="cerrarPanel();cargar();cajaCargar(true)">Listo</button><button class="btn bs" onclick="movAbrir()">Registrar otro</button></div>'); },
-    function(e){ b.disabled = false; b.textContent = 'Registrar'; alert(e.message); }, v.op); }
+  if (!confirm('¿Registrar ' + MT[t] + ' por ' + m(p.monto) + (p.origen ? ' de ' + p.origen : '') + (p.destino ? ' a ' + p.destino : '') + (p.entra ? ' (entra como capital)' : '') + (p.partir ? ' (partido intereses / capital)' : '') + '?')) return;
+  movEnviar(p, v.op); }
+function movEnviar(p, op){ var b = $('mvB'); if (b) { b.disabled = true; b.textContent = 'Registrando…'; }
+  escribir('appCajaMov', [p], function(r){
+    if (r && r.duplicado) { if (b) { b.disabled = false; b.textContent = 'Registrar'; } MV.op = nuevoOp(); if (confirm('⚠️ ' + r.texto)) { p.forzar = true; movEnviar(p, MV.op); } return; }   // 01/01/2027: aviso de repetido
+    CX = null; abrirPanel('<div class="w"><div class="big">✅ Registrado</div><div class="aviso ok">' + esc(r.texto || r.id || '') + (r.repetido ? '<br>(ya se había registrado: no se duplicó)' : '') + '</div><button class="btn bp" onclick="cerrarPanel();cargar();cajaCargar(true)">Listo</button><button class="btn bs" onclick="movAbrir()">Registrar otro</button></div>'); },
+    function(e){ if (b) { b.disabled = false; b.textContent = 'Registrar'; } alert(e.message); }, op); }
 
 // ---------- REPORTE DE UN CRÉDITO ----------
 var RQ = '';
