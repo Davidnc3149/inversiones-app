@@ -417,7 +417,7 @@ function cuotaPor(c, mb){ if (!c || !mb) return null; var ok = function(v){ retu
   if ((q = Q.filter(function(x){ return ok(x.total); })[0])) return { r: 2, t: 'Cuota ' + m(q.total) + ' · ya pagada (#' + q.num + ')' };
   return null; }
 function cuotaHit(c, mb){ return !!cuotaPor(c, mb); }
-function busTxt(){ return TAB === 'cobrar' ? CB_Q : (TAB === 'creditos' ? FILTRO : ''); }
+function busTxt(){ return TAB === 'cobrar' ? CB_Q : (TAB === 'creditos' ? FILTRO : (TAB === 'pagos' ? PQ : (TAB === 'modificar' ? MQ : (TAB === 'reportes' ? RQ : '')))); }   // 01/01/2027: también Registrar pago, Modificar y Reportes
 function porQueH(c){ var w = cuotaPor(c, montoBus(busTxt())); return w ? '<div class="dt" style="margin-top:3px;"><span class="chip" style="margin:0;background:var(--acs);color:var(--ac2);">🔎 ' + esc(w.t) + '</span></div>' : ''; }
 function buscaCreds(L, texto){ var q = norm(texto), nm = String(texto || '').replace(/\D/g, ''), mb = montoBus(texto);
   var R = L.filter(function(c){ if (!q) return true; if (mb && cuotaHit(c, mb)) return true; if (mb && mb.solo) return false; if (nm && c.id.replace(/\D/g, '').slice(-nm.length) === nm) return true;
