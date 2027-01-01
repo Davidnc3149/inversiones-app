@@ -1204,7 +1204,7 @@ var PQ = '', PL = null;
 function vPagos(){
   var h = '<div class="w">' + cabeza('Pagos') + '<div class="seg3"><button class="' + (SEGP === 'reg' ? 'on' : '') + '" onclick="SEGP=\'reg\';vPagos()">💵 Registrar</button><button class="' + (SEGP === 'corr' ? 'on' : '') + '" onclick="SEGP=\'corr\';vPagos()">↩️ Modificar / anular</button></div>';
   if (SEGP === 'reg') {
-    h += '<input class="bus" placeholder="Buscar crédito, nombre o integrante" value="' + esc(PQ) + '" oninput="PQ=this.value;listaPagoReg()"><div id="lp"></div>';
+    h += '<input class="bus" placeholder="Buscar crédito, nombre, integrante o cuota" value="' + esc(PQ) + '" oninput="PQ=this.value;listaPagoReg()"><div id="lp"></div>';
     $('app').innerHTML = h + '</div>'; listaPagoReg(); return; }
   h += '<input class="bus" id="pq" placeholder="Buscar pago: CR-0000, nombre o PG-…" value="' + esc(PQ) + '" onkeydown="if(event.key===\'Enter\'){PQ=this.value;buscarPagos()}"><button class="btn bs" style="margin:-4px 0 10px;" onclick="PQ=$(\'pq\').value;buscarPagos()">Buscar</button><div id="lp"></div>';
   $('app').innerHTML = h + '</div>'; if (PL) pintarPagosL(); else buscarPagos(); }
@@ -1833,7 +1833,7 @@ function ncRegistrar(){ var r = NC.r; if ($('ncT').value !== r._texto) { alert('
 
 // ---------- MODIFICAR CRÉDITO ----------
 var MQ = '', MC = null;
-function vModificar(){ $('app').innerHTML = '<div class="w">' + cabeza('Modificar crédito') + '<input class="bus" placeholder="Buscar crédito o nombre" value="' + esc(MQ) + '" oninput="MQ=this.value;listaMc()"><div id="lm"></div></div>'; listaMc(); }
+function vModificar(){ $('app').innerHTML = '<div class="w">' + cabeza('Modificar crédito') + '<input class="bus" placeholder="Buscar crédito, nombre o cuota" value="' + esc(MQ) + '" oninput="MQ=this.value;listaMc()"><div id="lm"></div></div>'; listaMc(); }
 function listaMc(){ var L = buscaCreds(D.creditos, MQ).sort(function(a, b){ return (b.porDispersar - a.porDispersar) || b.id.localeCompare(a.id); });
   $('lm').innerHTML = L.length ? L.slice(0, 40).map(function(c){ return filaCred(c, 'debe', 'mcAbrir'); }).join('') : '<div class="vacio">No hay créditos con eso.</div>'; }
 function mcAbrir(id){ MC = { id: id, d: null, prev: null, op: nuevoOp() }; abrirPanel('<div class="w"><button class="back" onclick="history.back()">← Volver</button>' + cargando('Trayendo ' + id + '…') + '</div>');
@@ -1967,7 +1967,7 @@ function movGuardar(){ var v = MV, t = v.tipo, p = { fecha: v.fecha, tipo: t, mo
 
 // ---------- REPORTE DE UN CRÉDITO ----------
 var RQ = '';
-function vReportes(){ $('app').innerHTML = '<div class="w">' + cabeza('Reporte de un crédito') + '<input class="bus" placeholder="Buscar crédito, nombre o integrante" value="' + esc(RQ) + '" oninput="RQ=this.value;listaRep()"><div class="seg3" id="rt"></div><div id="lr"></div></div>'; listaRep(); }
+function vReportes(){ $('app').innerHTML = '<div class="w">' + cabeza('Reporte de un crédito') + '<input class="bus" placeholder="Buscar crédito, nombre, integrante o cuota" value="' + esc(RQ) + '" oninput="RQ=this.value;listaRep()"><div class="seg3" id="rt"></div><div id="lr"></div></div>'; listaRep(); }
 var RT = '';   // 14/12/2026: filtro por tipo en Reporte
 function listaRep(){ var L0 = buscaCreds(D.creditos, RQ), L = (RT ? L0.filter(function(c){ return tipoK(c) === RT; }) : L0).sort(function(a, b){ return b.id.localeCompare(a.id); });
   $('rt').innerHTML = [['','Todos'],['G','Grupales'],['C','Ind. compuesto'],['S','Ind. simple']].map(function(t){ var n = t[0] ? L0.filter(function(c){ return tipoK(c) === t[0]; }).length : L0.length; return '<button class="' + (RT === t[0] ? 'on' : '') + '" onclick="RT=\'' + t[0] + '\';listaRep()">' + t[1] + ' ' + n + '</button>'; }).join('');
