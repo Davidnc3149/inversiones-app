@@ -281,15 +281,18 @@ function tipoK(c){ return !c ? '' : (c.modalidad === 'GRUPAL' ? 'G' : (/SIMPLE/i
 function filaCred(c, modo, accion){
   var rojo = c.vencido > 0, base = modo !== 'venc' && !(modo === 'prox' && c.prox), mo = modo === 'venc' ? c.vencido : (modo === 'prox' && c.prox ? c.prox.falta : c.monto);   // 16/11/2026: en la lista va el monto original; lo que debe, abajo
   var det = c.id + ' · ' + (c.modalidad === 'GRUPAL' ? 'grupal' : (c.tipo || 'individual').toLowerCase()) +
-    (modo === 'venc' ? ' · ' + c.cuotasVencidas + ' cuota' + (c.cuotasVencidas === 1 ? '' : 's') : (modo === 'prox' && c.prox ? ' · cuota ' + c.prox.num + ' · ' + c.prox.fecha.slice(0, 5) : (c.porDispersar ? ' · por dispersar' : '')));
+    (modo === 'venc' ? ' · ' + c.cuotasVencidas + ' cuota' + (c.cuotasVencidas === 1 ? '' : 's') : (modo === 'prox' && c.prox ? ' · cuota ' + c.prox.num + ' · ' + dm(c.prox.fecha) : (c.porDispersar ? ' · por dispersar' : '')));
   var fc = c.fin && ((modo === 'prox' && c.prox && c.prox.num === c.fin.num) ? 'F' : ((modo === 'venc' && c.fin.vencida) ? 'V' : ''));   // 14/12/2026: fin / vencimiento de contrato (simples)
-  var fcH = fc ? '<div class="dt" style="margin-top:3px;"><span class="chip" style="margin:0 6px 0 0;' + (fc === 'F' ? 'background:#fbf0d4;color:#8a5a00;' : 'background:rgba(192,57,43,.12);color:var(--bad);') + '">' + (c.fin.ns ? '📕 ' : '📄 ') + (fc === 'F' ? 'Fin de contrato' : (c.fin.ns ? 'Contrato terminado ' : 'Contrato vencido ') + esc(c.fin.fecha.slice(0, 5))) + '</span>' + esc(finTxt(c)) + '</div>' : '';
+  var fcH = fc ? '<div class="dt" style="margin-top:3px;"><span class="chip" style="margin:0 6px 0 0;' + (fc === 'F' ? 'background:#fbf0d4;color:#8a5a00;' : 'background:rgba(192,57,43,.12);color:var(--bad);') + '">' + (c.fin.ns ? '📕 ' : '📄 ') + (fc === 'F' ? 'Fin de contrato' : (c.fin.ns ? 'Contrato terminado ' : 'Contrato vencido ') + esc(dm(c.fin.fecha))) + '</span>' + esc(finTxt(c)) + '</div>' : '';
+  fcH += porQueH(c);
   var evH = ''; if (TAB === 'cobrar' && czOn()) { var ev = czEnv()[c.id]; if (ev) evH = ' · <span style="color:var(--ac)">enviado ' + esc(String(ev)) + '</span>'; }
   return '<button class="f" onclick="' + (accion || 'ficha') + '(\'' + c.id + '\')"' + (fc === 'F' ? ' style="border-left:4px solid #e9b949;"' : (fc === 'V' ? ' style="border-left:4px solid var(--bad);"' : '')) + '><div class="av' + (rojo ? ' r' : '') + '">' + esc(ini(c.nombre)) + '</div><div class="tx"><div class="nm">' + esc(corto(c.nombre)) + (c.recup && c.recup.estado === 'ACTIVA' ? ' <span class="chip r" style="margin:0;">♻️ rec. capital</span>' : '') + '</div><div class="dt">' + (c.cobra ? '<b style="color:#5b3f9e;">🎯 ' + esc(tit(c.cobra.nombre).split(' ')[0]) + '</b> · ' : '') + esc(det) + evH + (c.detenido ? ' · <b style="color:#7a5bc4;">' + (/^GARANT/i.test(c.detenido) ? '🔧 Garantía recogida' : '⚖️ En demanda') + '</b>' : '') + '</div>' + fcH + '</div>' +
     (sup() ? '<div class="mt">' + (modo === 'venc' || (c.vencido > 0 && modo !== 'prox') ? '<span style="color:var(--bad)">' + m(c.vencido) + '</span>' + '<small style="color:var(--bad)">' + c.diasAtraso + ' d</small>' :
-      (c.prox && enVentana(c.prox.fecha, c.frecuencia) ? m(c.prox.falta) + (modo === 'prox' ? '' : '<small style="color:var(--mu);font-weight:600">vence ' + esc(c.prox.fecha.slice(0, 5)) + '</small>') : '')) + '</div></button>' :   // 13/12/2026: supervisor: lo vencido y el siguiente pago; no prestado ni debe
+      (c.prox && enVentana(c.prox.fecha, c.frecuencia) ? m(c.prox.falta) + (modo === 'prox' ? '' : '<small style="color:var(--mu);font-weight:600">vence ' + esc(dm(c.prox.fecha)) + '</small>') : '')) + '</div></button>' :   // 13/12/2026: supervisor: lo vencido y el siguiente pago; no prestado ni debe
     '<div class="mt"' + (modo === 'venc' ? ' style="color:var(--bad)"' : '') + '>' + m(mo) + (modo === 'venc' ? '<small>' + c.diasAtraso + ' día' + (c.diasAtraso === 1 ? '' : 's') + '</small>' : (base && !c.porDispersar ? (rojo ? '<small style="color:var(--bad)">venc. ' + m(c.vencido) + ' · ' + c.diasAtraso + ' d</small>' : '<small style="color:var(--mu);font-weight:600">debe ' + m(c.debe) + '</small>') : '')) + '</div></button>');
 }
+// 01/01/2027: día/mes de una fecha d/M/aaaa (antes "1/1/2027".slice(0,5) daba "1/1/2")
+function dm(s){ s = String(s || ''); var p = s.split('/'); return p.length === 3 ? p[0] + '/' + p[1] : s.slice(0, 5); }
 function fechaT(s){ var p = String(s || '').split('/'); return p.length === 3 ? new Date(+p[2], +p[1] - 1, +p[0]).getTime() : 0; }
 var PANEL_H = false;
 function abrirPanel(h){ var p = $('panel'), ya = p.style.display === 'block', t0 = ya && p.querySelector('.big') ? p.querySelector('.big').textContent : null, y0 = p.scrollTop;
@@ -399,13 +402,26 @@ function vCreditos(){
 }
 function norm(s){ return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
 // 31/12/2026: buscar por cuota. "1500" también busca créditos con cuota (o integrante) de $1,500 ±$1; con "$" delante busca solo por cuota
+// 01/01/2027: también lo que le falta a una cuota, el vencido total y lo que debe un integrante; cada resultado dice por qué salió
 function montoBus(texto){ var t = String(texto || '').trim(); if (!/^\$?\s*[\d,]+(\.\d+)?$/.test(t)) return null; var n = Number(t.replace(/[$,\s]/g, '')); return n >= 50 ? { n: n, solo: t.charAt(0) === '$' } : null; }
-function cuotaHit(c, mb){ if (!c || !mb) return false; var ok = function(v){ return Math.abs(Number(v || 0) - mb.n) <= 1; };
-  return (c.cuotas || []).some(function(q){ return ok(q.total); }) || (c.integrantes || []).some(function(i){ return ok(i.pago); }); }
+function cuotaPor(c, mb){ if (!c || !mb) return null; var ok = function(v){ return Number(v || 0) > 0 && Math.abs(Number(v || 0) - mb.n) <= 1; }, Q = c.cuotas || [], q;
+  var pend = Q.filter(function(x){ return x.falta > 0.5; }), nomI = function(L){ return L.slice(0, 2).map(function(i){ return corto(i.nombre); }).join(', ') + (L.length > 2 ? ' y ' + (L.length - 2) + ' más' : ''); };
+  if ((q = pend.filter(function(x){ return ok(x.total) && !(x.falta < x.total - 0.5); })[0])) return { r: 0, t: 'Cuota ' + m(q.total) + ' · #' + q.num + ' vence ' + dm(String(q.fecha)) };
+  if ((q = pend.filter(function(x){ return ok(x.falta); })[0])) return { r: 0, t: 'Le faltan ' + m(q.falta) + ' de la cuota #' + q.num };
+  if (ok(c.vencido)) return { r: 0, t: 'Su vencido es ' + m(c.vencido) + (c.cuotasVencidas > 1 ? ' (' + c.cuotasVencidas + ' cuotas)' : '') };
+  if ((q = pend.filter(function(x){ return ok(x.total); })[0])) return { r: 0, t: 'Cuota ' + m(q.total) + ' · #' + q.num };
+  var I = (c.integrantes || []).filter(function(i){ return ok(i.pago); }); if (I.length) return { r: 1, t: 'Paga ' + m(I[0].pago) + ' a la semana: ' + nomI(I) };
+  I = (c.integrantes || []).filter(function(i){ return i.debe > 0.5 && ok(i.debe); }); if (I.length) return { r: 1, t: 'Debe ' + m(I[0].debe) + ': ' + nomI(I) };
+  if ((q = Q.filter(function(x){ return ok(x.total); })[0])) return { r: 2, t: 'Cuota ' + m(q.total) + ' · ya pagada (#' + q.num + ')' };
+  return null; }
+function cuotaHit(c, mb){ return !!cuotaPor(c, mb); }
+function busTxt(){ return TAB === 'cobrar' ? CB_Q : (TAB === 'creditos' ? FILTRO : ''); }
+function porQueH(c){ var w = cuotaPor(c, montoBus(busTxt())); return w ? '<div class="dt" style="margin-top:3px;"><span class="chip" style="margin:0;background:var(--acs);color:var(--ac2);">🔎 ' + esc(w.t) + '</span></div>' : ''; }
 function buscaCreds(L, texto){ var q = norm(texto), nm = String(texto || '').replace(/\D/g, ''), mb = montoBus(texto);
-  return L.filter(function(c){ if (!q) return true; if (mb && cuotaHit(c, mb)) return true; if (mb && mb.solo) return false; if (nm && c.id.replace(/\D/g, '').slice(-nm.length) === nm) return true;
-    if (nm.length >= 4 && (String(c.tel).indexOf(nm) >= 0 || (c.integrantes || []).some(function(i){ return String(i.tel || '').indexOf(nm) >= 0; }))) return true;
-    return norm(c.nombre).indexOf(q) >= 0 || (c.integrantes || []).some(function(i){ return norm(i.nombre).indexOf(q) >= 0; }); }); }
+  var R = L.filter(function(c){ if (!q) return true; if (mb && cuotaHit(c, mb)) return true; if (mb && mb.solo) return false; if (nm && c.id.replace(/\D/g, '').slice(-nm.length) === nm) return true;
+    if (nm.length >= (mb ? 6 : 4) && (String(c.tel).indexOf(nm) >= 0 || (c.integrantes || []).some(function(i){ return String(i.tel || '').indexOf(nm) >= 0; }))) return true;
+    return norm(c.nombre).indexOf(q) >= 0 || (c.integrantes || []).some(function(i){ return norm(i.nombre).indexOf(q) >= 0; }); });
+  if (!mb) return R; var rk = function(c){ var w = cuotaPor(c, mb); return w ? w.r : 3; }; return R.map(function(c, i){ return [c, i]; }).sort(function(a, b){ return (rk(a[0]) - rk(b[0])) || (a[1] - b[1]); }).map(function(x){ return x[0]; }); }
 function listaC(){
   var L = buscaCreds(activos(), FILTRO).filter(function(c){
     if (SEGC === 'venc' && !(c.vencido > 0)) return false; if (SEGC === 'grupal' && tipoK(c) !== 'G') return false; if (SEGC === 'comp' && tipoK(c) !== 'C') return false; if (SEGC === 'simple' && tipoK(c) !== 'S') return false; return true; });
@@ -511,7 +527,7 @@ function ficha(id){ var c = credDe(id); if (!c) return; FCB = null;
     (cbX ? cbH : (c.tel ? '<div style="display:grid;grid-template-columns:1fr auto;gap:8px;"><a class="btn bw" style="margin:0;" target="_blank" href="' + wa(c.tel) + '">WhatsApp ' + esc(c.modalidad === 'GRUPAL' ? '(ancla) ' : '') + esc(c.tel.slice(0, 3) + ' ' + c.tel.slice(3, 6) + ' ' + c.tel.slice(6)) + '</a><a class="btn bs" style="margin:0;padding-left:16px;padding-right:16px;" href="tel:' + esc(c.tel) + '">📞 Llamar</a></div>' : '<div class="aviso a">Sin teléfono en su ficha.</div>') +
     ucHtml(c.id).replace('class="dt"', 'class="mini" style="margin:6px 0 0;"') +
     '<div class="kpis" style="margin-top:12px;">' + (sup() ? '' : '<div class="k"><div class="t">Debe en total</div><div class="v">' + m(c.debe) + '</div><div class="s">de ' + m(c.monto) + ' prestado</div></div>') +
-    '<div class="k' + (c.vencido > 0 ? ' r' : '') + '"' + (sup() ? ' style="grid-column:1/-1;"' : '') + '><div class="t">Vencido</div><div class="v">' + m(c.vencido) + '</div><div class="s">' + (c.prox && (!sup() || enVentana(c.prox.fecha, c.frecuencia)) ? 'próx. ' + c.prox.fecha.slice(0, 5) + ' ' + m(c.prox.falta) : '') + '</div></div></div>' + cbH) + cobraHtml(c);
+    '<div class="k' + (c.vencido > 0 ? ' r' : '') + '"' + (sup() ? ' style="grid-column:1/-1;"' : '') + '><div class="t">Vencido</div><div class="v">' + m(c.vencido) + '</div><div class="s">' + (c.prox && (!sup() || enVentana(c.prox.fecha, c.frecuencia)) ? 'próx. ' + dm(c.prox.fecha) + ' ' + m(c.prox.falta) : '') + '</div></div></div>' + cbH) + cobraHtml(c);
   var ab = c.cuotas.filter(function(q){ return q.falta > 0.5 && (!sup() || q.vencida || enVentana(q.fecha, c.frecuencia)); }), pg = c.cuotas.filter(function(q){ return !(q.falta > 0.5); });
   if (adm()) h += '<div class="acc" style="margin-top:10px;">' + (!c.porDispersar && ab.length ? '<button onclick="pagoAbrir(\'' + c.id + '\')"><b>💵</b>Registrar pago</button>' : '') + (c.porDispersar ? '<button onclick="dspAbrir(\'' + c.id + '\')"><b>💸</b>Dispersar</button>' : '') +
     '<button onclick="mcAbrir(\'' + c.id + '\')"><b>✏️</b>Modificar</button><button onclick="repAbrir(\'' + c.id + '\')"><b>📄</b>Reporte</button>' +
@@ -630,7 +646,7 @@ function vCobrar0(){ if ((SEGM === 'dem' || SEGM === 'tod') && !czOn()) SEGM = '
   if (SEGM === 'msj') { todos = msjLista(MSJM); L = CB_Q ? cbBusca(todos, CB_Q) : todos.filter(function(x){ return segOk(credDe(x.idCred)); }); }
   var h = '<div class="w">' + cabeza('Cobranza') + (czOn() ? czKpi() : '') +
     '<input class="bus" id="cbq" placeholder="Buscar nombre, CR-0000, teléfono o cuota" value="' + esc(CB_Q) + '" oninput="CB_Q=this.value;cbPinta()">' +
-    (CB_Q ? '<div class="mini" style="margin:-4px 0 8px;">Buscando en grupales, compuestos y simples · <a href="#" onclick="CB_Q=\'\';vCobrar();return false;" style="color:var(--ac);font-weight:700;">quitar búsqueda</a></div>' : '') +
+    (CB_Q ? '<div class="mini" style="margin:-4px 0 8px;">' + (montoBus(CB_Q) ? 'Buscando ' + (montoBus(CB_Q).solo ? 'solo ' : '') + 'cuotas de <b>' + m(montoBus(CB_Q).n) + '</b> (±$1) en grupales, compuestos y simples · ' : 'Buscando en grupales, compuestos y simples · ') + '<a href="#" onclick="CB_Q=\'\';vCobrar();return false;" style="color:var(--ac);font-weight:700;">quitar búsqueda</a></div>' : '') +
     '<div class="seg3">' + [['G','Grupales'],['C','Ind. compuesto'],['S','Ind. simple']].map(function(t){ var n = czOn() ? activos().filter(function(c){ return tipoK(c) === t[0]; }).length : cuenta(M.recordatorio || [], t[0]) + cuenta(M.atrasos || [], t[0]); return '<button class="' + (SEGT === t[0] ? 'on' : '') + '" onclick="SEGT=\'' + t[0] + '\';SEGF=\'\';vCobrar()">' + t[1] + ' ' + n + '</button>'; }).join('') + '</div>' + segFrec() +
     (czOn() ? czSeg() : '<div class="seg"><button class="' + (SEGM === 'rec' ? 'on' : '') + '" onclick="SEGM=\'rec\';vCobrar()">Recordatorio hoy y mañana (' + cuenta(M.recordatorio || [], SEGT) + ')</button><button class="' + (SEGM === 'atr' ? 'on' : '') + '" onclick="SEGM=\'atr\';vCobrar()">Atrasos (' + cuenta(M.atrasos || [], SEGT) + ')</button></div>') +
     (SEGM === 'msj' ? '<div class="mini" style="margin:-2px 0 6px;">Igual que la plantilla de Mensajes del día:</div><div class="seg">' + [['rec', 'Recordatorio · hoy y mañana'], ['pen', 'Pago pendiente'], ['atr', 'Atrasos']].map(function(b){
@@ -659,7 +675,7 @@ function cbRe(){ var y = scrollY; if (TAB === 'cobrar') vCobrar(); scrollTo(0, y
 function cbTarjeta(x, k, ky, modo, lista){ var p0 = CBM_R; CBM_R = modo;
   try { var tx = msgTx(x), l = moListo(x) ? wa(x.tel, tx) : '', c = credDe(x.idCred), ab = !!CB_AB[ky], md = moExtra(x);
     return '<div class="cb' + (modo === 'atr' ? ' at' : '') + '">' + (c && lista ? '<button class="cbv" style="padding:0 0 6px;" onclick="CB_EXP[\'' + ky + '\']=0;cbRe()">▴ Cerrar</button>' : '') + '<div class="cb1"><div class="tx"><div class="nm">' + esc(corto(x.nombre)) + '</div><div class="dt">' + esc(x.idCred) +
-        (modo === 'atr' ? ' · <b style="color:var(--bad)">' + x.dias + ' día' + (x.dias === 1 ? '' : 's') + '</b>' + (x.detalle ? ' · ' + esc(x.detalle.split(':')[0]) : '') : ' · vence ' + esc(x.fecha.slice(0, 5))) +
+        (modo === 'atr' ? ' · <b style="color:var(--bad)">' + x.dias + ' día' + (x.dias === 1 ? '' : 's') + '</b>' + (x.detalle ? ' · ' + esc(x.detalle.split(':')[0]) : '') : ' · vence ' + esc(dm(x.fecha))) +
         (x.enviado ? ' · <span style="color:var(--ac)">enviado ' + esc(String(x.enviado)) + '</span>' : '') + (c && c.detenido ? ' · <b style="color:#5b3f9e">' + (/^GARANT/i.test(c.detenido) ? '🔧 garantía recogida (en venta)' : '⚖️ en demanda') + '</b>' : '') + '</div>' + ((adm() || sup()) && x.promotor ? '<div class="dt">Promotor: ' + esc(x.promotor) + '</div>' + (c && c.cobra ? '<div class="dt" style="color:#5b3f9e;font-weight:700;">Cobra: ' + esc(tit(c.cobra.nombre)) + '</div>' : '') : '') + ucHtml(x.idCred) + segLinea(x.idCred) + '</div><div class="mt"' + (modo === 'atr' ? ' style="color:var(--bad)"' : '') + '>' + m(x.falta) + (moOn(x) && MO_DAT[x.idCred] && MO_DAT[x.idCred].error ? '<small style="color:var(--mu);display:block;font-size:11.5px;" title="' + esc(MO_DAT[x.idCred].error) + '">sin cálculo de moratorio; el mensaje va sin extras</small>' : '') + (md && md.suma > 0.5 ? '<small style="color:var(--bad);display:block;font-size:12px;">' + [md.mora > 0.5 ? '+ ' + m(md.mora) + ' moratorio' : '', md.gastos > 0.5 ? '+ ' + m(md.gastos) + ' gastos' : ''].filter(Boolean).join('<br>') + '</small>' : '') + '</div></div>' +
       ctCaja(x) + moCaja(x) + '<button class="cbv" onclick="cbVer(\'' + ky + '\')">' + (ab ? 'Ocultar mensaje ▴' : 'Ver mensaje ▾') + '</button>' + (ab ? '<div class="bur" style="margin:4px 0 8px;max-height:none;overflow:visible;white-space:pre-wrap;">' + esc(tx) + '</div>' : '') +
       '<div class="cbb">' + (!moListo(x) ? '<span class="w0">calculando…</span>' : '<button onclick="cbCopiar(' + k + ');' + (x.enviado ? '' : 'marcarEnviado(' + k + ')') + '">📋 Copiar mensaje</button>') +   // 31/12/2026: regresa el botón de WhatsApp; copiar o abrir WhatsApp lo marca como enviado
@@ -703,13 +719,13 @@ function cbFila(x, c, ky, md){ var nI = (c.integrantes || []).filter(function(i)
     (c && c.fin && c.fin.ns && c.fin.vencida ? ' · <span style="color:var(--bad)">📕 contrato terminado</span>' : '');   // 19/12/2026: grupales y compuestos
   return '<button class="f" style="width:100%;' + (cbM() === 'atr' ? 'border-left:4px solid var(--bad);' : '') + '" onclick="CB_EXP[\'' + ky + '\']=1;cbRe()">' +
     '<div class="av' + (cbM() === 'atr' ? ' r' : '') + '">' + esc(ini(x.nombre)) + '</div><div class="tx"><div class="nm">' + esc(corto(x.nombre)) + '</div>' +
-    '<div class="dt">' + (c && c.cobra ? '<b style="color:#5b3f9e;">🎯 ' + esc(tit(c.cobra.nombre).split(' ')[0]) + '</b> · ' : '') + esc(x.idCred) + (cbM() === 'atr' ? ' · <b style="color:var(--bad)">' + x.dias + ' d</b>' + (c.modalidad === 'GRUPAL' ? (nI ? ' · ' + nI + ' deben' : '') : (x.detalle ? ' · ' + esc(x.detalle.split(' ')[0]) + ' pago' + (x.detalle.split(' ')[0] === '1' ? '' : 's') : '')) : ' · vence ' + esc(x.fecha.slice(0, 5))) + ct + (c.detenido ? ' · <b style="color:#7a5bc4">' + (/^GARANT/i.test(c.detenido) ? '🔧 garantía' : '⚖️ demanda') + '</b>' : '') + (prN ? ' · 🤝 ' + prN : '') + (segUlt(x.idCred) && (sup() || adm()) ? ' · ' + SEG_IC[segUlt(x.idCred)[1]] : '') + ' · <span style="color:var(--ac)">abrir ▾</span></div></div>' +
+    '<div class="dt">' + (c && c.cobra ? '<b style="color:#5b3f9e;">🎯 ' + esc(tit(c.cobra.nombre).split(' ')[0]) + '</b> · ' : '') + esc(x.idCred) + (cbM() === 'atr' ? ' · <b style="color:var(--bad)">' + x.dias + ' d</b>' + (c.modalidad === 'GRUPAL' ? (nI ? ' · ' + nI + ' deben' : '') : (x.detalle ? ' · ' + esc(x.detalle.split(' ')[0]) + ' pago' + (x.detalle.split(' ')[0] === '1' ? '' : 's') : '')) : ' · vence ' + esc(dm(x.fecha))) + ct + (c.detenido ? ' · <b style="color:#7a5bc4">' + (/^GARANT/i.test(c.detenido) ? '🔧 garantía' : '⚖️ demanda') + '</b>' : '') + (prN ? ' · 🤝 ' + prN : '') + (segUlt(x.idCred) && (sup() || adm()) ? ' · ' + SEG_IC[segUlt(x.idCred)[1]] : '') + ' · <span style="color:var(--ac)">abrir ▾</span></div></div>' +
     '<div class="mt"' + (cbM() === 'atr' ? ' style="color:var(--bad)"' : '') + '>' + m(x.falta) + (md && md.suma > 0.5 ? '<small style="color:var(--bad)">+ ' + m(md.suma) + '</small>' : '') + '</div></button>'; }
 function cbBusca(L, texto){ var q = norm(texto).trim(), nm = String(texto || '').replace(/\D/g, ''), mb = montoBus(texto);
   return L.filter(function(x){ var c = credDe(x.idCred) || {};
     if (mb && cuotaHit(c, mb)) return true; if (mb && mb.solo) return false;
     if (nm && String(x.idCred).replace(/\D/g, '').slice(-nm.length) === nm) return true;
-    if (nm.length >= 4 && (String(x.tel || '').indexOf(nm) >= 0 || (c.integrantes || []).some(function(i){ return String(i.tel || '').indexOf(nm) >= 0; }))) return true;
+    if (nm.length >= (mb ? 6 : 4) && (String(x.tel || '').indexOf(nm) >= 0 || (c.integrantes || []).some(function(i){ return String(i.tel || '').indexOf(nm) >= 0; }))) return true;
     return !!q && (norm(x.nombre).indexOf(q) >= 0 || (c.integrantes || []).some(function(i){ return norm(i.nombre).indexOf(q) >= 0; })); }); }
 function cbPinta(){ var e = $('cbq'), p = e ? e.selectionStart : 0; vCobrar(); var e2 = $('cbq'); if (e2) { e2.focus(); try { e2.setSelectionRange(p, p); } catch (z) {} } }
 // 18/12/2026: 🗂 SEGUIMIENTO de cobranza — qué pasó con cada crédito (no contesta, contestó, se pidió apoyo al promotor,
@@ -808,9 +824,9 @@ function segLinea(id){ var g = segUlt(id); if (!g) return ''; return '<div class
 function ucHtml(id){ var u = (D.contacto || {})[String(id).toUpperCase()]; if (!u) return '';
   return '<div class="dt">💬 Último mensaje: ' + (u.dias === 0 ? 'hoy' : (u.dias === 1 ? 'ayer' : 'hace ' + u.dias + ' días')) + ' · ' + esc(u.quien || '') + (u.n > 1 ? ' · ' + u.n + ' en 45 días' : '') + '</div>'; }
 function promTxt(pr, it){ var st = pr.estado || 'pendiente', q = pr.quien ? ' <span style="color:var(--mu);font-weight:600;">· ' + esc(String(pr.quien).replace(' (app)', '')) + '</span>' : '';
-  if (st === 'incumplida') return '<div class="mini" style="margin:' + (it ? '0' : '8px 0 0') + ';color:var(--bad);font-weight:700;">❌ No cumplió: prometió ' + m(pr.monto) + ' para el ' + esc(pr.fecha.slice(0, 5)) + (pr.pagado > 0 ? ' (dio ' + m(pr.pagado) + ')' : '') + q + '</div>' + promNota(pr);
-  if (st === 'cumplida') return '<div class="mini" style="margin:' + (it ? '0' : '8px 0 0') + ';color:var(--ac);font-weight:700;">✅ Cumplió su promesa del ' + esc(pr.fecha.slice(0, 5)) + q + '</div>';
-  return '<div class="mini" style="margin:' + (it ? '0' : '8px 0 0') + ';color:var(--ac);font-weight:700;">🤝 Prometió pagar ' + m(pr.monto) + ' el ' + esc(pr.fecha.slice(0, 5)) + (pr.debe ? ' <span style="color:var(--mu);font-weight:600;">(debía ' + m(pr.debe) + ')</span>' : '') + q + '</div>' + promNota(pr); }
+  if (st === 'incumplida') return '<div class="mini" style="margin:' + (it ? '0' : '8px 0 0') + ';color:var(--bad);font-weight:700;">❌ No cumplió: prometió ' + m(pr.monto) + ' para el ' + esc(dm(pr.fecha)) + (pr.pagado > 0 ? ' (dio ' + m(pr.pagado) + ')' : '') + q + '</div>' + promNota(pr);
+  if (st === 'cumplida') return '<div class="mini" style="margin:' + (it ? '0' : '8px 0 0') + ';color:var(--ac);font-weight:700;">✅ Cumplió su promesa del ' + esc(dm(pr.fecha)) + q + '</div>';
+  return '<div class="mini" style="margin:' + (it ? '0' : '8px 0 0') + ';color:var(--ac);font-weight:700;">🤝 Prometió pagar ' + m(pr.monto) + ' el ' + esc(dm(pr.fecha)) + (pr.debe ? ' <span style="color:var(--mu);font-weight:600;">(debía ' + m(pr.debe) + ')</span>' : '') + q + '</div>' + promNota(pr); }
 function promNota(pr){ return pr && pr.nota ? '<div class="mini" style="margin:2px 0 0;color:var(--mu);">📝 ' + esc(pr.nota) + '</div>' : ''; }
 function promHtml(x, ky){
   if (cbM() !== 'atr') return '';   // 29/12/2026: promotores también registran promesas
@@ -1183,7 +1199,7 @@ function vTablero(fresco){
   // promesas
   var LP = t.promesas.filter(function(x){ return !TB_PROM || x.promotor === TB_PROM; });
   h += tbPanel('Promesas de pago', tbTabla([{ t: 'Crédito' }, { t: 'Acreditado' }, { t: 'Promotor' }, { t: 'Debía', r: 1 }, { t: 'Prometió', r: 1 }, { t: 'Pagará el' }, { t: 'Pagado', r: 1 }, { t: 'Estado' }, { t: 'Notas' }].concat(A ? [{ t: 'Registró' }] : []),
-    LP.map(function(x){ var f = [esc(x.idCred), esc(corto(tit(x.nombre))), esc(tit(x.promotor || '—')), x.debe ? m(x.debe) : '<span style="color:var(--mu)">—</span>', m(x.monto), '<b>' + esc(x.fecha.slice(0, 5)) + '</b>', m(x.pagado), tbEtq(x.estado), '<span style="color:var(--mu);font-size:12px;">' + esc(x.nota || '') + '</span>']; if (A) f.push(esc(corto(tit(x.quien || '')))); return { f: f, oc: 'tbIr(\'' + esc(x.idCred) + '\')' }; })), false,
+    LP.map(function(x){ var f = [esc(x.idCred), esc(corto(tit(x.nombre))), esc(tit(x.promotor || '—')), x.debe ? m(x.debe) : '<span style="color:var(--mu)">—</span>', m(x.monto), '<b>' + esc(dm(x.fecha)) + '</b>', m(x.pagado), tbEtq(x.estado), '<span style="color:var(--mu);font-size:12px;">' + esc(x.nota || '') + '</span>']; if (A) f.push(esc(corto(tit(x.quien || '')))); return { f: f, oc: 'tbIr(\'' + esc(x.idCred) + '\')' }; })), false,
     'Cumplida: pagó al menos el 90% de lo prometido a más tardar en la fecha. Las promesas se registran en Cobrar, en los créditos con atraso.');
   h += '<p class="tbn">Cobranza: lo pagado de las cuotas que vencían en el periodo, hasta hoy, sin créditos en demanda. Los datos se guardan 5 minutos; "Actualizar" trae los del momento.</p></div>';
   $('app').innerHTML = h;
@@ -1332,7 +1348,7 @@ function pagoCuotasHtml(p){ var L = p.cuotas, prox = L.filter(function(q){ retur
   return '<div class="cq">' + L.slice(0, 6).map(function(q){ var dd = diasDe(q.fecha), parc = q.pagado > 0.5,
       tag = q.vencida ? (dd > 0 ? dd + ' día' + (dd === 1 ? '' : 's') : 'vencida') : (prox && q.id === prox.id ? (dd === 0 ? 'vence hoy' : 'próxima') : '');
       return '<button class="' + (q.vencida ? 'v' : '') + (q.id === p.idVenc ? ' on' : '') + '" onclick="PG.idVenc=\'' + q.id + '\';pagoCargarCuota()">' +
-        '<span class="h"><b>#' + q.num + '</b>' + (tag ? '<i>' + tag + '</i>' : '') + '</span><span class="fe">' + esc(q.fecha.slice(0, 5)) + '</span>' +
+        '<span class="h"><b>#' + q.num + '</b>' + (tag ? '<i>' + tag + '</i>' : '') + '</span><span class="fe">' + esc(dm(q.fecha)) + '</span>' +
         '<span class="m">' + m(q.falta) + '</span>' + (parc ? '<span class="s">de ' + m(q.total) + '</span>' : '') + '</button>'; }).join('') + '</div>' +
     (mas > 0 ? '<p class="mini" style="margin:-4px 0 8px;">y ' + mas + ' cuota' + (mas === 1 ? '' : 's') + ' más después.</p>' : ''); }
 function pagoMonto(sinPintar){ PG.monto = pagoSuma(); if (sinPintar) { $('pMonto').value = PG.monto || ''; if ($('pSuma')) $('pSuma').textContent = m(PG.monto); pagoResumen(); } else pagoPintar(); }
@@ -1416,7 +1432,7 @@ function moraPintar(){ var x = MO, c = x.c, r = x.r, o = x.o;
         (P.some(function(x){ return x.estimado; }) ? '<p class="mini">* Reparto estimado: hubo pagos sin desglose de quién aportó.</p>' : '');
     }
     var L = r.det || [];
-    if (L.length) h += (P.length ? '<h2 class="sec">Cuotas del grupo</h2>' : '') + '<table class="cu"><tr><th>#</th><th>Venció</th><th class="r">Días</th><th class="r">Debe</th><th class="r">Moratorio</th></tr>' + L.map(function(d){ return '<tr><td>' + esc(d.num) + '</td><td>' + esc(String(d.fecha).slice(0, 5)) + '</td><td class="r">' + d.dias + '</td><td class="r">' + (d.pendiente > 0.5 ? m(d.pendiente) : '<span class="mini">pagó ' + esc(String(d.pagoTarde).slice(0, 5)) + '</span>') + '</td><td class="r">' + m(d.mora) + '</td></tr>'; }).join('') + '</table>';
+    if (L.length) h += (P.length ? '<h2 class="sec">Cuotas del grupo</h2>' : '') + '<table class="cu"><tr><th>#</th><th>Venció</th><th class="r">Días</th><th class="r">Debe</th><th class="r">Moratorio</th></tr>' + L.map(function(d){ return '<tr><td>' + esc(d.num) + '</td><td>' + esc(dm(String(d.fecha))) + '</td><td class="r">' + d.dias + '</td><td class="r">' + (d.pendiente > 0.5 ? m(d.pendiente) : '<span class="mini">pagó ' + esc(String(d.pagoTarde).slice(0, 5)) + '</span>') + '</td><td class="r">' + m(d.mora) + '</td></tr>'; }).join('') + '</table>';
     (r.avisos || []).forEach(function(a){ h += '<div class="aviso a">' + esc(a) + '</div>'; });
     var tel = c.tel, msg = r.mensaje || '';
     h += (tel ? '<a class="btn bw" target="_blank" href="' + wa(tel, msg) + '">💬 ' + (P.length ? 'Mensaje al grupo (para la ancla)' : 'Mandar estado por WhatsApp') + '</a>' : '') + '<button class="btn bs" onclick="moraCopiar()">📋 Copiar mensaje' + (P.length ? ' del grupo' : '') + '</button>' +
@@ -2194,9 +2210,9 @@ function ecDatos(r, modo){
   if (modo === 'CAP') notas.push('Reparto: todo lo pagado va primero a capital (hasta ' + ecM(r.monto) + ') y lo demás a interés.');
   else if (r.recup && (r.recup.activa || r.recup.recuperada)) notas.push('Reparto: hasta antes de la marca, cada cuota cubre primero su capital y luego su interés; desde la marca, todo a capital hasta completar lo prestado.');
   else notas.push('Reparto como el dashboard: lo pagado de cada cuota cubre primero su capital y luego su interés.');
-  if (r.debeHoy > 0.5) notas.push('Vencido: ' + r.cuotas.filter(function(q){ return q.vencida && q.falta > 0.5; }).map(function(q){ return (r.cred.grupal ? '#' : 'pago ') + q.num + ' (' + q.fecha.slice(0, 5) + ')'; }).join(', ') + (mora ? '. Moratorio a hoy: ' + ecM(mora) + (r.mora.estimado ? ' (estimado)' : '') + '.' : '.'));
+  if (r.debeHoy > 0.5) notas.push('Vencido: ' + r.cuotas.filter(function(q){ return q.vencida && q.falta > 0.5; }).map(function(q){ return (r.cred.grupal ? '#' : 'pago ') + q.num + ' (' + dm(q.fecha) + ')'; }).join(', ') + (mora ? '. Moratorio a hoy: ' + ecM(mora) + (r.mora.estimado ? ' (estimado)' : '') + '.' : '.'));
   if (r.mora && r.mora.error) notas.push('No se pudo calcular el moratorio: ' + r.mora.error);
-  if (r.bonif) notas.push('Semana ' + r.bonif.num + ' de bonificación (' + ecM(r.bonif.monto) + ', ' + r.bonif.fecha.slice(0, 5) + '): se condona si el grupo termina al corriente; no se suma.');
+  if (r.bonif) notas.push('Semana ' + r.bonif.num + ' de bonificación (' + ecM(r.bonif.monto) + ', ' + dm(r.bonif.fecha) + '): se condona si el grupo termina al corriente; no se suma.');
   (r.avisos || []).forEach(function(a){ notas.push(a); });
   var filas = ecFilas(r, modo);
   if (filas.some(function(f){ return f.proy; })) notas.push('Saldo insoluto: hoy debe ' + ecM(capPend) + ' de capital. Los saldos en gris (*) son cómo quedaría si paga completas esas semanas' + ((modo === 'CAP' || (r.recup && r.recup.activa)) ? ', con todo lo que pague a capital.' : ', según su tabla.'));
