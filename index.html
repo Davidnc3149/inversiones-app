@@ -835,7 +835,7 @@ function intExtra(x, i){ var s = moSel(x), d = MO_DAT[x.idCred], k = String(i.id
   var deb = pd ? pd.vencido : i.debe, mo = pd && s.m ? pd.mora : 0, ga = pd && s.g ? pd.gastos : 0;
   return { deb: deb, mora: mo, gastos: ga, total: deb + mo + ga, dias: pd && pd.dias ? pd.dias : (i.dias || 0), porDia: pd && s.m ? pd.porDia : 0, calc: moOn(x) && d === 'c', est: pd && pd.estimado }; }
 function intMsg(x, i, e){ var A = D.pagoA || {}, n4 = String(x.idCred).replace(/\D/g, '').slice(-4);
-  return 'Hola ' + primer(i.nombre) + ' 👋 Le saluda Inversiones Conscientes.\n\n' +
+  return 'Hola ' + primer(i.nombre) + ', le saluda Inversiones Conscientes.\n\n' +
     'En su grupo (crédito ' + n4 + ') tiene pendiente de su aportación: *' + m(e.deb) + '*' + (e.dias > 0 ? ' (' + e.dias + ' día' + (e.dias === 1 ? '' : 's') + ' de atraso)' : '') + '.' +
     (e.mora > 0.5 || e.gastos > 0.5 ? '\n\nAdemás, por el atraso al día de hoy:' + (e.mora > 0.5 ? '\n• Interés moratorio: ' + m(e.mora) : '') + (e.gastos > 0.5 ? '\n• Gastos de cobranza: ' + m(e.gastos) : '') +
       '\n*Total a pagar hoy: ' + m(e.total) + '*' + (e.porDia > 0.5 ? '\n(El interés moratorio aumenta ' + m(e.porDia) + ' por cada día de atraso.)' : '') : '') +
@@ -2304,7 +2304,7 @@ function ecImagen(r, modo, alTerminar){
   }, 'image/png');
 }
 function ecWa(r){ var t = String(r.persona.tel || '').split('').filter(function(c){ return c >= '0' && c <= '9'; }).join('').slice(-10);
-  var msj = String(r.mensaje || ''); if (typeof sup === 'function' && sup()) msj = msj.split('\n').filter(function(l){ return !/^(💰 Préstamo|🏦 Saldo insoluto|📅 Por vencer)/.test(l); }).join('\n');
+  var msj = String(r.mensaje || ''); if (typeof sup === 'function' && sup()) msj = msj.split('\n').filter(function(l){ return !/^((?:💰 )?Préstamo|(?:🏦 )?Saldo insoluto|(?:📅 )?Por vencer)/.test(l); }).join('\n');
   return (t.length === 10 ? 'https://wa.me/52' + t : 'https://wa.me/') + '?text=' + encodeURIComponent(msj); }
 // ---------- la vista (misma en la app y en el dashboard). La página pone un <div id="ecBox"> y llama ecCargado(r) ----------
 var EC_CSS = '.ec{font-family:Arial,Helvetica,sans-serif;color:#1d2433;background:#fff;border-radius:12px;max-width:1160px;margin:0 auto;}' +
@@ -2492,7 +2492,7 @@ function prCanvas(r){
   var k = [['Vencido total', prM(tot) + (d.conMora && d.moraTotal > 0.5 ? '' : ''), '#c0392b', d.conMora && d.moraTotal > 0.5 ? '+ moratorio ' + prM(d.moraTotal) : ''], ['Créditos con atraso', String(act.length), '#1d2433', ''], ['El más atrasado', act.length ? Math.max.apply(null, act.map(function(c){ return c.dias; })) + ' días' : '—', '#1d2433', '']];
   k.forEach(function(q, j){ var X = P + j * (cw + 12); rr(X, y, cw, 76, 10, '#fff', '#e1e6ee'); tx(q[0], X + 12, y + 22, 'bold 12px Arial', '#5a6577'); tx(q[1], X + 12, y + 52, 'bold 24px Arial', q[2]); if (q[3]) tx(q[3], X + 12, y + 69, '12px Arial', '#5a6577'); });
   y += 76 + 14;
-  if (!act.length) { rr(P, y, W - 2 * P, 40, 10, '#e9f7ee'); tx('🎉 Sin créditos con atraso. ¡Gracias!', W / 2, y + 26, 'bold 15px Arial', '#18794e', 'center'); y += 50; }
+  if (!act.length) { rr(P, y, W - 2 * P, 40, 10, '#e9f7ee'); tx('Sin créditos con atraso. ¡Gracias!', W / 2, y + 26, 'bold 15px Arial', '#18794e', 'center'); y += 50; }
   bloques.forEach(function(xs, u){
     if (!xs.length) return;
     rr(P, y, W - 2 * P, 28, 8, PR_URG[u][2]);
