@@ -424,13 +424,21 @@ function cuotaPor(c, mb){ if (!c || !mb) return null; var ok = function(v){ retu
   I = (c.integrantes || []).filter(function(i){ return i.debe > 0.5 && ok(i.debe); }); if (I.length) return { r: 1, t: 'Debe ' + m(I[0].debe) + ': ' + nomI(I) };
   if ((q = Q.filter(function(x){ return ok(x.total); })[0])) return { r: 2, t: 'Cuota ' + m(q.total) + ' · ya pagada (#' + q.num + ')' };
   return null; }
+// 02/01/2027: buscar por quién cobra o de qué promotor es ("pamela"): crédito asignado, integrantes asignados o promotor dueño
+function cobraPor(c, texto){ var q = norm(texto).trim(); if (!c || q.length < 3 || /\d/.test(q)) return null;
+  var hay = function(n){ return n && norm(n).indexOf(q) >= 0; };
+  if (c.cobra && hay(c.cobra.nombre)) return 'Cobra ' + tit(c.cobra.nombre).split(' ')[0] + ' (todo el crédito)';
+  var I = (c.integrantes || []).filter(function(i){ return i.cobra && hay(i.cobra.nombre); });
+  if (I.length) return 'Cobra ' + tit(I[0].cobra.nombre).split(' ')[0] + ': ' + I.slice(0, 2).map(function(i){ return corto(i.nombre); }).join(', ') + (I.length > 2 ? ' y ' + (I.length - 2) + ' más' : '');
+  if (hay(c.promNom)) return 'Promotor: ' + tit(c.promNom).split(' ')[0];
+  return null; }
 function cuotaHit(c, mb){ return !!cuotaPor(c, mb); }
 function busTxt(){ return TAB === 'cobrar' ? CB_Q : (TAB === 'creditos' ? FILTRO : (TAB === 'pagos' ? PQ : (TAB === 'modificar' ? MQ : (TAB === 'reportes' ? RQ : '')))); }   // 01/01/2027: también Registrar pago, Modificar y Reportes
-function porQueH(c){ var w = cuotaPor(c, montoBus(busTxt())); return w ? '<div class="dt" style="margin-top:3px;"><span class="chip" style="margin:0;background:var(--acs);color:var(--ac2);">🔎 ' + esc(w.t) + '</span></div>' : ''; }
+function porQueH(c){ var w = cuotaPor(c, montoBus(busTxt())) || (cobraPor(c, busTxt()) ? { t: cobraPor(c, busTxt()) } : null); return w ? '<div class="dt" style="margin-top:3px;"><span class="chip" style="margin:0;background:var(--acs);color:var(--ac2);">🔎 ' + esc(w.t) + '</span></div>' : ''; }
 function buscaCreds(L, texto){ var q = norm(texto), nm = String(texto || '').replace(/\D/g, ''), mb = montoBus(texto);
   var R = L.filter(function(c){ if (!q) return true; if (mb && cuotaHit(c, mb)) return true; if (mb && mb.solo) return false; if (nm && c.id.replace(/\D/g, '').slice(-nm.length) === nm) return true;
     if (nm.length >= (mb ? 6 : 4) && (String(c.tel).indexOf(nm) >= 0 || (c.integrantes || []).some(function(i){ return String(i.tel || '').indexOf(nm) >= 0; }))) return true;
-    return norm(c.nombre).indexOf(q) >= 0 || (c.integrantes || []).some(function(i){ return norm(i.nombre).indexOf(q) >= 0; }); });
+    return norm(c.nombre).indexOf(q) >= 0 || (c.integrantes || []).some(function(i){ return norm(i.nombre).indexOf(q) >= 0; }) || !!cobraPor(c, texto); });
   if (!mb) return R; var rk = function(c){ var w = cuotaPor(c, mb); return w ? w.r : 3; }; return R.map(function(c, i){ return [c, i]; }).sort(function(a, b){ return (rk(a[0]) - rk(b[0])) || (a[1] - b[1]); }).map(function(x){ return x[0]; }); }
 function listaC(){
   var L = buscaCreds(activos(), FILTRO).filter(function(c){
@@ -735,7 +743,7 @@ function cbBusca(L, texto){ var q = norm(texto).trim(), nm = String(texto || '')
     if (mb && cuotaHit(c, mb)) return true; if (mb && mb.solo) return false;
     if (nm && String(x.idCred).replace(/\D/g, '').slice(-nm.length) === nm) return true;
     if (nm.length >= (mb ? 6 : 4) && (String(x.tel || '').indexOf(nm) >= 0 || (c.integrantes || []).some(function(i){ return String(i.tel || '').indexOf(nm) >= 0; }))) return true;
-    return !!q && (norm(x.nombre).indexOf(q) >= 0 || (c.integrantes || []).some(function(i){ return norm(i.nombre).indexOf(q) >= 0; })); }); }
+    return !!q && (norm(x.nombre).indexOf(q) >= 0 || (c.integrantes || []).some(function(i){ return norm(i.nombre).indexOf(q) >= 0; }) || !!cobraPor(c, texto)); }); }
 function cbPinta(){ var e = $('cbq'), p = e ? e.selectionStart : 0; vCobrar(); var e2 = $('cbq'); if (e2) { e2.focus(); try { e2.setSelectionRange(p, p); } catch (z) {} } }
 // 18/12/2026: 🗂 SEGUIMIENTO de cobranza — qué pasó con cada crédito (no contesta, contestó, se pidió apoyo al promotor,
 // visita, nota) como línea de tiempo junto con los mensajes enviados y las promesas. Se guarda en la hoja GESTION_COBRANZA.
