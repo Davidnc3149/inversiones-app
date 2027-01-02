@@ -1,7 +1,7 @@
 /* Inversiones Conscientes · sw.js — guarda los archivos de la app en el celular para que abra rápido.
    Las llamadas al sistema (script.google.com) NUNCA pasan por aquí: siempre van directo.
    Cuando cambie index.html, sube también este archivo con el número de CACHE una más arriba. */
-const CACHE = 'ic-app-v123';
+const CACHE = 'ic-app-v124';
 const BASE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -18,8 +18,8 @@ self.addEventListener('fetch', e => {
   const u = new URL(req.url);
   if (/(^|\.)script\.google\.com$|googleusercontent\.com$/.test(u.hostname)) return;
   if (u.origin === self.location.origin) {
-    // archivos de la app: primero internet (versión nueva); si tarda o no hay, la guardada
-    e.respondWith(conTiempo(fetch(req), 4000).then(r => guardar(req, r))
+    // archivos de la app: primero internet (versión nueva, sin la caché de 10 min de GitHub); si tarda o no hay, la guardada
+    e.respondWith(conTiempo(fetch(req, { cache: 'no-cache' }), 4000).then(r => guardar(req, r))
       .catch(() => caches.match(req, { ignoreSearch: true }).then(m => m || caches.match('./index.html'))));
     return;
   }
